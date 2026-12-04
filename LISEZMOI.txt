@@ -1,0 +1,34 @@
+﻿RYME AI LITE - mode d'emploi (Windows 10/11, aucune carte NVIDIA requise, 8 Go de RAM)
+
+AVANT DE COMMENCER
+1. Placez ce dossier dans un endroit simple, par exemple C:\RYME_AI (pas dans "Programmes").
+2. Prevoyez environ 8 Go d'espace libre et une bonne connexion internet (environ 3 Go a telecharger).
+3. Mettez a jour le pilote NVIDIA (nvidia.com/drivers) : ComfyUI recent demande un pilote recent.
+
+INSTALLATION (une seule fois)
+- Double-cliquez sur INSTALLER_RYME_AI_LITE.bat.
+- Acceptez les fenetres Windows qui demandent l'autorisation.
+- Attendez la fin (30 minutes a 2 heures selon la connexion).
+- Si le telechargement s'arrete : relancez le meme fichier, il reprend ou il s'est arrete.
+
+UTILISATION
+- Double-cliquez sur "RYME AI" ou "RYME AI LITE" (bureau) ou sur LANCER_RYME_AI.bat.
+- Le navigateur s'ouvre sur http://127.0.0.1:8000. Le premier message est lent (chargement du modele).
+- Pour arreter : fermez la fenetre noire "RYME AI (serveur)" et la fenetre ComfyUI reduite dans la barre des taches.
+
+CE QUE RYME AI SAIT FAIRE
+- Discuter, expliquer, ecrire, corriger du code.
+- Chercher sur le web (DuckDuckGo).
+- Creer des images : "dessine-moi un chat astronaute" (environ 30 secondes).
+- Lire/ecrire des fichiers dans le dossier RYME_workspace de votre dossier utilisateur.
+- Executer du code Python : seulement si vous cochez la case en haut de l'interface.
+  Sans Docker, ce code tourne directement sur votre PC : ne cochez que pour vos propres demandes.
+
+LIMITES (soyez realiste)
+- Pas d'edition d'image style "Nano Banana" pour l'instant (creation d'images uniquement).
+- Pas de voix, pas de video pour l'instant.
+- Un modele local de 14 milliards de parametres est moins puissant que Claude ou Gemini.
+- Cette version n'a pas pu etre testee sur Windows par son createur : si une etape echoue, copiez le message d'erreur et demandez de l'aide.
+
+REGLAGES AVANCES (variables d'environnement Windows)
+RYME_MODEL (autre modele Ollama), RYME_THINK=1 (reflexion longue), RYME_NUM_CTX (memoire de conversation).
