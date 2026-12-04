@@ -18,16 +18,16 @@ UTILISATION
 
 CE QUE RYME AI SAIT FAIRE
 - Discuter, expliquer, ecrire, corriger du code.
-- Chercher sur le web (DuckDuckGo).
-- Creer des images : "dessine-moi un chat astronaute" (environ 30 secondes).
-- Importer des fichiers texte avec le bouton trombone (txt, md, csv, json, code...) ou par glisser-deposer : l'IA peut les lire et les resumer.
-- Lire/ecrire des fichiers dans le dossier RYME_workspace de votre dossier utilisateur.
-- Executer du code Python : seulement si vous cochez la case en haut de l'interface.
-  Sans Docker, ce code tourne directement sur votre PC : ne cochez que pour vos propres demandes.
+- Chercher sur le web et lire une page web.
+- Importer des fichiers avec le bouton trombone ou par glisser-deposer : texte, code, PDF, Word, Excel, PowerPoint, zip... L'IA les lit et les resume.
+  (Images : installez le petit modele de vision avec "ollama pull moondream" dans une fenetre cmd.)
+- Travailler sur un dossier de votre choix : tapez /dossier C:\chemin\de\votre\projet. Elle peut lire, chercher, creer et modifier des fichiers de ce dossier.
+- Commandes : /aide /dossier /init /mode /taches /compact /nouveau
+- AUTORISATIONS : ecrire ou modifier un fichier demande votre accord (bouton Autoriser / Refuser). Lancer une commande ou du Python demande TOUJOURS votre accord. Lisez bien ce qui est propose avant d'autoriser.
 
 LIMITES (soyez realiste)
 - Pas d'edition d'image style "Nano Banana" pour l'instant (creation d'images uniquement).
-- Pas de voix, pas de video pour l'instant.
+- Pas de voix, pas de video pour l'instant. Les reponses n'apparaissent pas mot par mot.
 - Un modele local de 14 milliards de parametres est moins puissant que Claude ou Gemini.
 - Cette version n'a pas pu etre testee sur Windows par son createur : si une etape echoue, copiez le message d'erreur et demandez de l'aide.
 

@@ -26,10 +26,31 @@ Quand elle est finie, un raccourci **RYME AI LITE** apparaît sur le bureau.
 Double-cliquez sur le raccourci **RYME AI LITE** : le navigateur s'ouvre sur http://127.0.0.1:8000.
 Le premier message est lent (chargement du modèle). Pour arrêter, fermez la fenêtre noire du serveur.
 
-## Importer des fichiers
+## Importer des fichiers (tous types)
 
-Le bouton 📎 (ou le glisser-déposer) ajoute jusqu'à 5 fichiers texte (txt, md, csv, json, code…, 300 Ko max chacun).
-PDF, Word et images ne sont pas encore pris en charge. Dans cette version Lite, l'IA ne voit que le début des gros fichiers (6000 caractères) ; la copie complète est dans `RYME_workspace\uploads`.
+Le bouton 📎 (ou le glisser-déposer) ajoute jusqu'à 5 fichiers de 15 Mo maximum :
+
+| Type | Lecture |
+|---|---|
+| Texte, code, csv, json, html, rtf… | contenu complet |
+| PDF | texte (60 pages max ; les scans ne sont pas lus) |
+| Word (.docx), Excel (.xlsx), PowerPoint (.pptx), OpenDocument, epub | texte extrait |
+| zip | liste des fichiers contenus |
+| Images | description automatique si le modèle de vision est installé : `ollama pull moondream` (lent, optionnel) |
+| Audio, vidéo, autres binaires, anciens .doc/.xls/.ppt | fichier reçu, contenu non lisible |
+
+Le modèle voit le début du texte (6000 caractères en Lite) ; le texte complet est rangé dans le dossier de travail, sous `uploads_ryme`, et l'IA peut le relire par morceaux.
+
+## Fonctions « agent » (inspirées de Claude Code)
+
+- **Outils :** lire, chercher (`find_files`, `search_text`), créer et modifier des fichiers (`write_file`, `edit_file`), lancer des commandes Windows et du Python, chercher sur le web, lire une page web, tenir une liste de tâches.
+- **Autorisations :** écrire ou modifier un fichier demande votre accord (carte « Autoriser / Refuser ») sauf si vous cochez « Modifier mes fichiers sans demander ». Lancer une commande ou du Python demande **toujours** votre accord.
+- **Dossier de projet :** `/dossier C:\mon\projet` fait travailler l'IA dans votre dossier ; elle ne peut pas sortir de ce dossier.
+- **Mémoire du projet :** `/init` crée un fichier `RYME.md` (instructions lues à chaque conversation).
+- **Mémoire de conversation :** les vieux messages sont retirés automatiquement ; `/compact` résume la conversation.
+- **Commandes :** `/aide`, `/dossier`, `/init`, `/mode`, `/taches`, `/compact`, `/nouveau`.
+
+Limites honnêtes : sur un processeur, un modèle de 4 milliards de paramètres est lent et se trompe souvent dans les tâches en plusieurs étapes. Gardez les demandes petites, vérifiez ce qu'il propose avant d'autoriser, et ne l'utilisez pas sur des fichiers que vous n'avez pas sauvegardés. Les réponses ne s'affichent pas encore mot par mot.
 
 ## Mettre à jour
 
@@ -38,7 +59,7 @@ Relancez la même ligne PowerShell : elle remplace les fichiers du programme et 
 ## À savoir
 
 - Sur un processeur seul, les réponses sont lentes (quelques mots par seconde) et moins fiables qu'avec un gros modèle.
-- Le code Python demandé à l'IA ne s'exécute que si vous cochez la case dans l'interface ; sans Docker, il tourne directement sur votre PC.
+- Le code et les commandes demandés à l'IA s'exécutent directement sur votre PC, mais seulement après votre accord.
 - Les scripts d'installation n'ont pas encore été testés sur un vrai Windows : en cas d'erreur, ouvrez une « issue » avec le message affiché.
 
 Mode d'emploi détaillé : `LISEZMOI.txt`.

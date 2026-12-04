@@ -5,23 +5,38 @@ OLLAMA_URL = os.getenv("RYME_OLLAMA_URL", "http://127.0.0.1:11434")
 LITE = os.getenv("RYME_LITE", "0") == "1"   # PC sans carte NVIDIA : petit modèle, pas d'images
 NAME = "RYME AI LITE" if LITE else "RYME AI"
 MODEL = os.getenv("RYME_MODEL", "qwen3:4b" if LITE else "qwen3:14b")
+VISION_MODEL = os.getenv("RYME_VISION_MODEL", "moondream")   # optionnel : décrit les images importées
 COMFYUI_URL = os.getenv("RYME_COMFYUI_URL", "http://127.0.0.1:8188")
 CHECKPOINT = os.getenv("RYME_CHECKPOINT", "sd_xl_base_1.0.safetensors")
 NUM_CTX = int(os.getenv("RYME_NUM_CTX", "4096" if LITE else "6144"))
 THINK = os.getenv("RYME_THINK", "0") == "1"   # réflexion longue de qwen3 (plus lent)
-MAX_FILE_CHARS = int(os.getenv("RYME_MAX_FILE_CHARS", "6000" if LITE else "20000"))  # taille max du fichier montré au modèle
-MAX_STEPS = int(os.getenv("RYME_MAX_STEPS", "8"))
+MAX_STEPS = int(os.getenv("RYME_MAX_STEPS", "10"))
+MAX_FILE_CHARS = int(os.getenv("RYME_MAX_FILE_CHARS", "6000" if LITE else "20000"))   # taille montrée au modèle
+MAX_TOOL_CHARS = int(os.getenv("RYME_MAX_TOOL_CHARS", "3000" if LITE else "8000"))
+MAX_UPLOAD_BYTES = 15_000_000
 
 WORKSPACE = Path(os.getenv("RYME_WORKSPACE", Path.home() / "RYME_workspace")).resolve()
 IMAGES_DIR = WORKSPACE / "images"
 IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 
-_IMG = ("Pour générer une image, appelle generate_image avec une description détaillée EN ANGLAIS ; "
-        "ne mets jamais de lien d'image dans ta réponse (l'interface l'affiche toute seule).")
-_TOOLS = ("lire/écrire des fichiers (espace de travail), exécuter du Python, chercher sur le web"
-          + ("" if LITE else ", générer une image à partir d'une description"))
-SYSTEM_PROMPT = f"""Tu es {NAME}, un assistant IA local et autonome.
-Tu réponds dans la langue de l'utilisateur, de façon claire et concise.
-Outils disponibles : {_TOOLS}.
-Utilise un outil seulement quand c'est utile. {"" if LITE else _IMG}
-Si tu n'es pas sûr, dis-le au lieu d'inventer."""
+
+def system_prompt(root: Path) -> str:
+    tools = ("lire, chercher, créer et modifier des fichiers, lancer des commandes et du Python, "
+             "chercher sur le web, lire une page web, tenir une liste de tâches"
+             + ("" if LITE else ", générer des images"))
+    p = (f"Tu es {NAME}, un assistant IA local et autonome, proche de Claude Code.\n"
+         "Tu réponds dans la langue de l'utilisateur, de façon claire et courte.\n"
+         f"Dossier de travail : {root}\n"
+         f"Tu peux : {tools}.\n"
+         "Règles : lis un fichier avant de le modifier ; pour une petite modification utilise edit_file ; "
+         "pour une tâche en plusieurs étapes, note-les avec update_tasks ; n'invente jamais le contenu d'un fichier.\n"
+         "Si l'utilisateur envoie un fichier joint, son contenu est dans le message.")
+    if not LITE:
+        p += "\nPour une image, appelle generate_image (description en anglais) sans mettre de lien dans ta réponse."
+    mem = root / "RYME.md"
+    if mem.is_file():
+        try:
+            p += "\n\nInstructions du projet (RYME.md) :\n" + mem.read_text(encoding="utf-8", errors="replace")[:1500]
+        except OSError:
+            pass
+    return p
