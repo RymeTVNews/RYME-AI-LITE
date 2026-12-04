@@ -20,6 +20,7 @@ CE QUE RYME AI SAIT FAIRE
 - Discuter, expliquer, ecrire, corriger du code.
 - Chercher sur le web (DuckDuckGo).
 - Creer des images : "dessine-moi un chat astronaute" (environ 30 secondes).
+- Importer des fichiers texte avec le bouton trombone (txt, md, csv, json, code...) ou par glisser-deposer : l'IA peut les lire et les resumer.
 - Lire/ecrire des fichiers dans le dossier RYME_workspace de votre dossier utilisateur.
 - Executer du code Python : seulement si vous cochez la case en haut de l'interface.
   Sans Docker, ce code tourne directement sur votre PC : ne cochez que pour vos propres demandes.

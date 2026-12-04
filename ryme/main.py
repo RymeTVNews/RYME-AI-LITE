@@ -4,15 +4,21 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from . import orchestrator, config
+from . import orchestrator, config, attachments
 
 app = FastAPI(title=config.NAME)
 SESSIONS: dict[str, list] = {}
 app.mount("/files", StaticFiles(directory=str(config.WORKSPACE)), name="files")
 
 
+class FileIn(BaseModel):
+    name: str
+    content: str
+
+
 class Msg(BaseModel):
-    message: str
+    message: str = ""
+    files: list[FileIn] = []
     session_id: str = "default"
     allow_code: bool = False
 
@@ -34,7 +40,8 @@ def health():
 @app.post("/chat")
 def chat(m: Msg):
     hist = SESSIONS.setdefault(m.session_id, orchestrator.new_session())
-    return orchestrator.run(hist, m.message, m.allow_code)
+    text = attachments.build_message([f.model_dump() for f in m.files], m.message)
+    return orchestrator.run(hist, text, m.allow_code)
 
 
 @app.post("/reset")

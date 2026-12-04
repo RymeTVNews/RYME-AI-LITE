@@ -26,6 +26,15 @@ Quand elle est finie, un raccourci **RYME AI LITE** apparaît sur le bureau.
 Double-cliquez sur le raccourci **RYME AI LITE** : le navigateur s'ouvre sur http://127.0.0.1:8000.
 Le premier message est lent (chargement du modèle). Pour arrêter, fermez la fenêtre noire du serveur.
 
+## Importer des fichiers
+
+Le bouton 📎 (ou le glisser-déposer) ajoute jusqu'à 5 fichiers texte (txt, md, csv, json, code…, 300 Ko max chacun).
+PDF, Word et images ne sont pas encore pris en charge. Dans cette version Lite, l'IA ne voit que le début des gros fichiers (6000 caractères) ; la copie complète est dans `RYME_workspace\uploads`.
+
+## Mettre à jour
+
+Relancez la même ligne PowerShell : elle remplace les fichiers du programme et garde votre installation.
+
 ## À savoir
 
 - Sur un processeur seul, les réponses sont lentes (quelques mots par seconde) et moins fiables qu'avec un gros modèle.

@@ -9,6 +9,7 @@ COMFYUI_URL = os.getenv("RYME_COMFYUI_URL", "http://127.0.0.1:8188")
 CHECKPOINT = os.getenv("RYME_CHECKPOINT", "sd_xl_base_1.0.safetensors")
 NUM_CTX = int(os.getenv("RYME_NUM_CTX", "4096" if LITE else "6144"))
 THINK = os.getenv("RYME_THINK", "0") == "1"   # réflexion longue de qwen3 (plus lent)
+MAX_FILE_CHARS = int(os.getenv("RYME_MAX_FILE_CHARS", "6000" if LITE else "20000"))  # taille max du fichier montré au modèle
 MAX_STEPS = int(os.getenv("RYME_MAX_STEPS", "8"))
 
 WORKSPACE = Path(os.getenv("RYME_WORKSPACE", Path.home() / "RYME_workspace")).resolve()
