@@ -2,7 +2,7 @@
 import os
 import re
 from pathlib import Path
-from . import config, extract, plugins, tools, studio
+from . import config, extract, plugins, tools, studio, persistence
 
 PREVIEW_CHARS = 20000
 IMG = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"}
@@ -121,6 +121,7 @@ def new_project(s, name: str) -> dict:
         mem.write_text(INIT, encoding="utf-8")
     s.root = d.resolve()
     s.artifacts = []
+    persistence.archive(s)   # l'ancienne conversation reste récupérable avec /reprendre
     s.reset()
     return {"message": f"Projet « {n} » prêt : {s.root}\nIl devient le dossier de travail (conversation remise à zéro)."}
 

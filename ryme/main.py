@@ -8,7 +8,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from . import orchestrator, commands, attachments, api, config, router
+from . import orchestrator, commands, attachments, api, config, router, persistence
 from .session import Session
 
 for _ext, _type in ((".svg", "image/svg+xml"), (".webm", "video/webm"), (".mp4", "video/mp4"), (".wav", "audio/wav"), (".json", "application/json")):
@@ -49,7 +49,13 @@ class NameIn(BaseModel):
 
 
 def _sess(sid: str) -> Session:
-    return SESSIONS.setdefault(sid, Session())
+    s = SESSIONS.get(sid)
+    if s is None:
+        s = Session()
+        s.sid = sid
+        persistence.load(s, sid)   # la conversation enregistrée revient au démarrage
+        SESSIONS[sid] = s
+    return s
 
 
 def _pack(s: Session, out: dict) -> dict:
@@ -60,6 +66,7 @@ def _pack(s: Session, out: dict) -> dict:
     out["artifacts"] = len(s.artifacts)
     out["mode"] = s.mode
     out["web"] = s.web
+    persistence.save(s)
     return out
 
 
@@ -165,8 +172,22 @@ def approve_stream(a: Approve):
 
 @app.post("/reset")
 def reset(r: Reset):
-    _sess(r.session_id).reset()
+    s = _sess(r.session_id)
+    persistence.archive(s)   # l'ancienne conversation reste récupérable avec /reprendre
+    s.reset()
+    persistence.save(s)
     return {"ok": True}
+
+
+@app.get("/api/history")
+def api_history(session_id: str = "default"):
+    """Conversation enregistrée, pour réafficher la page au chargement."""
+    s = _sess(session_id)
+    msgs = [{"role": m["role"], "content": m["content"]} for m in s.history
+            if isinstance(m, dict) and m.get("role") in ("user", "assistant") and m.get("content")]
+    return {"messages": msgs, "root": str(s.root), "tasks": s.tasks,
+            "auto_edits": s.auto_edits, "web": s.web, "mode": s.mode,
+            "artifacts": len(s.artifacts)}
 
 
 # ---- menu latéral ----

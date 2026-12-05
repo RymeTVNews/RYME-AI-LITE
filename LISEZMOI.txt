@@ -15,6 +15,7 @@ UTILISATION
 - Double-cliquez sur "RYME AI" ou "RYME AI LITE" (bureau) ou sur LANCER_RYME_AI.bat.
 - Le navigateur s'ouvre sur http://127.0.0.1:8000. Le premier message est lent (chargement du modele).
 - Pour arreter : fermez la fenetre noire "RYME AI (serveur)" et la fenetre ComfyUI reduite dans la barre des taches.
+- Votre conversation est enregistree automatiquement : en rouvrant RYME, vous la retrouvez. Tapez /reprendre pour retrouver une ancienne conversation.
 
 MODES (liste "Mode" en haut de la page)
 - Auto : discussion rapide, et outils (fichiers, web, commandes) seulement quand il le faut.
@@ -39,7 +40,7 @@ CE QUE RYME AI SAIT FAIRE
 - Importer des fichiers avec le bouton trombone ou par glisser-deposer : texte, code, PDF, Word, Excel, PowerPoint, zip... L'IA les lit et les resume.
   (Images : installez le petit modele de vision avec "ollama pull moondream" dans une fenetre cmd.)
 - Travailler sur un dossier de votre choix : tapez /dossier C:\chemin\de\votre\projet. Elle peut lire, chercher, creer et modifier des fichiers de ce dossier.
-- Commandes : /aide /dossier /init /mode /taches /compact /stats /doctor /permissions /nouveau
+- Commandes : /aide /dossier /init /mode /taches /compact /stats /doctor /permissions /reprendre /nouveau
 - Les reponses s'affichent mot par mot. Le bouton Arreter (a la place de Envoyer) interrompt la reponse.
 - MENU A GAUCHE : Creer (nouveau projet, nouveau fichier, modeles de demandes), Rechercher (projet, conversation, web), Projet (dossier de travail, explorateur de fichiers, RYME.md), Artefacts (fichiers crees par RYME, avec apercu), Plug-ins (commandes /relire /expliquer /tests /corriger /commit /resumer /traduire /ameliorer /bilan /todo).
 - PLUG-INS : un dossier avec un fichier plugin.json dans RYME_workspace\plugins ajoute vos propres commandes (modeles de demandes, sans code). Le menu Plug-ins > "Gerer les plug-ins" cree un exemple.

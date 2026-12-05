@@ -5,6 +5,7 @@ from . import config
 
 class Session:
     def __init__(self):
+        self.sid = ""                # identifiant de conversation (pour l'enregistrement sur disque)
         self.root = config.WORKSPACE
         self.auto_edits = False      # True : écrire/modifier des fichiers sans demander
         self.studio_note = ""        # remarque à afficher avant une création (ex. image jointe non analysée)

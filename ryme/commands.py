@@ -1,7 +1,7 @@
 """Commandes commençant par / (comme dans Claude Code)."""
 import time
 from pathlib import Path
-from . import config, orchestrator, plugins, perms, tools, doctor
+from . import config, orchestrator, plugins, perms, tools, doctor, persistence
 
 AIDE = """Commandes disponibles :
 /aide : cette liste
@@ -15,7 +15,8 @@ AIDE = """Commandes disponibles :
 /stats : état de la conversation (mémoire utilisée, outils, réglages)
 /doctor : vérifie l'installation (Ollama, modèles, ffmpeg, dossier, recherche web)
 /permissions : règles par outil (autoriser, refuser, demander) ; /permissions autoriser run_command
-/nouveau : efface la conversation
+/reprendre [n] : reprend une conversation enregistrée (elles survivent au redémarrage de RYME)
+/nouveau : efface la conversation (l'ancienne est conservée : /reprendre)
 
 {plugins}
 
@@ -82,6 +83,33 @@ def _permissions(arg: str) -> str:
     return f"Règle enregistrée pour {name} : {_RULE_LABELS[verb]}."
 
 
+def _reprendre(s, arg: str) -> str:
+    """Reprend une conversation enregistrée sur disque (inspiré de /resume de Claude Code)."""
+    convs = persistence.list_conversations(exclude=getattr(s, "sid", ""))
+    if not convs:
+        return "Aucune autre conversation enregistrée à reprendre."
+    k = 1
+    if arg:
+        try:
+            k = int(arg)
+        except ValueError:
+            k = 0
+        if k < 1 or k > len(convs):
+            return f"Numéro invalide (1 à {len(convs)}). Tapez /reprendre pour voir la liste."
+    c = convs[k - 1]
+    if not persistence.restore(s, c["id"]):
+        return "Conversation enregistrée illisible : reprise impossible."
+    when = time.strftime("%d/%m/%Y %H:%M", time.localtime(c["saved_at"]))
+    lines = [f"Reprise : {c['messages']} messages du {when}."]
+    if len(convs) > 1:
+        lines += ["", "Conversations enregistrées :"]
+        for i, x in enumerate(convs, 1):
+            d = time.strftime("%d/%m/%Y %H:%M", time.localtime(x["saved_at"]))
+            lines.append(f"{i}. {d} — {x['messages']} messages" + ("  ← reprise en cours" if i == k else ""))
+        lines.append("Choisissez avec /reprendre <numéro>.")
+    return "\n".join(lines)
+
+
 def handle(s, text: str):
     """Renvoie un dict de réponse si c'est une commande connue, sinon None."""
     parts = text.strip().split(None, 1)
@@ -95,6 +123,7 @@ def handle(s, text: str):
         p = Path(arg.strip('"')).expanduser()
         if not p.is_dir():
             return {"reply": f"Dossier introuvable : {p}"}
+        persistence.archive(s)   # l'ancienne conversation reste récupérable avec /reprendre
         s.root = p.resolve()
         s.reset()
         return {"reply": f"Dossier de travail changé : {s.root}\nLa conversation a été remise à zéro."}
@@ -133,9 +162,12 @@ def handle(s, text: str):
         return {"reply": doctor.report(s.root)}
     if cmd == "/permissions":
         return {"reply": _permissions(arg)}
+    if cmd == "/reprendre":
+        return {"reply": _reprendre(s, arg)}
     if cmd in ("/nouveau", "/clear"):
+        persistence.archive(s)   # l'ancienne conversation reste récupérable avec /reprendre
         s.reset()
-        return {"reply": "Nouvelle conversation."}
+        return {"reply": "Nouvelle conversation. (La précédente est conservée : /reprendre.)", "clear": True}
     plug = plugins.find_command(cmd)
     if plug:
         return {"prompt": plugins.expand(plug, arg)}
