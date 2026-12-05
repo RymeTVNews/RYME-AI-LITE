@@ -40,6 +40,48 @@ Le bouton **⚡ Agent rapide** (en haut à droite, ou la commande `/rapide`) act
 
 Idéal pour les questions simples où la rapidité prime.
 
+## Version en ligne
+
+Une version de RYME AI LITE qui fonctionne **en ligne** (accessible depuis le réseau ou Internet) est fournie.
+
+### Activer le mode en ligne
+
+Lancez `LANCER_RYME_AI_ONLINE.bat` (Windows), ou lancez le serveur avec les variables d'environnement :
+
+```powershell
+$env:RYME_ONLINE = "1"
+$env:RYME_TOKEN  = "votre-token-secret"
+# Ollama local sur ce serveur, ou un Ollama distant :
+$env:RYME_OLLAMA_URL = "http://127.0.0.1:11434"
+.venv\Scripts\python.exe -m uvicorn ryme.main:app --host 0.0.0.0 --port 8000
+```
+
+Le serveur s'écoute alors sur **`0.0.0.0:8000`** (accessible depuis l'extérieur via l'adresse IP du serveur).
+
+### Sécurité en ligne
+
+- **Token d'accès obligatoire** : toutes les routes (chat, API, fichiers) exigent le token, envoyé via le header `X-RYME-Token` (ou `Authorization: Bearer …`). L'interface web demande le token au premier chargement.
+- **Exécution de commandes désactivée** : `run_command` et `run_python` sont retirés du modèle en ligne (risque d'exécution arbitraire sur le serveur). Pour les réactiver sur un serveur de confiance : `RYME_ONLINE_TOOLS=1`.
+- **Fichiers servis via `/api/download`** (authentifié, avec en-têtes de sécurité), jamais en direct via `/files`. Les outils de fichiers restent confinés au dossier de travail (sable).
+- **`web_fetch`** refuse déjà les adresses privées (anti-SSRF).
+
+### Conteneur (Docker)
+
+Un `Dockerfile` est fourni pour déployer en ligne :
+
+```bash
+docker build -t ryme-ai-lite .
+docker run -d -p 8000:8000 \
+  -e RYME_TOKEN="votre-token-secret" \
+  -e RYME_OLLAMA_URL="http://host.docker.internal:11434" \
+  -v ryme_data:/data/ryme_workspace \
+  ryme-ai-lite
+```
+
+Puis ouvrez `http://<adresse-IP>:8000` et entrez le token.
+
+> Remarque : en ligne, un modèle local sur un serveur distant est plus lent qu'en local. Pour une bonne latence, hébergez l'Ollama sur le même serveur (ou à proximité) et pointez `RYME_OLLAMA_URL` dessus.
+
 ## Importer des fichiers (tous types)
 
 Le bouton 📎 (ou le glisser-déposer) ajoute jusqu'à 5 fichiers de 15 Mo maximum :

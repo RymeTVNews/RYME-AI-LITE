@@ -18,6 +18,20 @@ UTILISATION
 - Toutes les conversations sont en FRANÇAIS ; les réponses sont DIRECTES ET COURTES (une ou deux phrases, sans préambule).
 - Pour arreter : fermez la fenetre noire "RYME AI (serveur)" et la fenetre ComfyUI reduite dans la barre des taches.
 
+VERSION EN LIGNE (accessible depuis le reseau / Internet)
+- Lancez LANCER_RYME_AI_ONLINE.bat (Windows) ou lancez le serveur avec :
+  RYME_ONLINE=1, RYME_TOKEN=<votre-token-secret>, et uvicorn sur 0.0.0.0:8000.
+- Le serveur s'écoute sur 0.0.0.0:8000 : accessible via l'adresse IP du serveur.
+- SECURITE EN LIGNE :
+  * Token d'acces obligatoire sur toutes les routes (header X-RYME-Token).
+    L'interface web demande le token au premier chargement.
+  * run_command / run_python sont DESACTIVES en ligne (risque d'execution
+    arbitraire). Reactivez-les en confiance avec RYME_ONLINE_TOOLS=1.
+  * Les fichiers sont servis via /api/download (authentifie), jamais en direct.
+  * web_fetch refuse deja les adresses privees (anti-SSRF).
+- CONTENEUR : un Dockerfile est fourni. docker build -t ryme-ai-lite . puis
+  docker run -d -p 8000:8000 -e RYME_TOKEN=... -e RYME_OLLAMA_URL=... -v ryme_data:/data/ryme_workspace ryme-ai-lite
+
 CE QUE RYME AI SAIT FAIRE
 - Discuter, expliquer, ecrire, corriger du code.
 - Chercher sur le web et lire une page web.

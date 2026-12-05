@@ -1,0 +1,8 @@
+.git
+.venv
+__pycache__
+*.pyc
+RYME-AI-LITE.zip
+ComfyUI_windows_portable
+lite.flag
+.env

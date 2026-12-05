@@ -48,6 +48,14 @@ textarea{flex:1;min-width:0;resize:none;height:54px;background:#ffffff;color:#1f
 #dbody .act button,#dbody .act a{background:#f4f5f7;color:#1f2430;border:1px solid #e4e7ec;border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none;font-size:13px}
 #dbody ul{list-style:none;margin:0;padding-left:14px}#dbody ul.top{padding-left:0}
 button:disabled{opacity:.5;cursor:wait}
+#gate{position:fixed;inset:0;background:rgba(20,24,33,.55);display:flex;align-items:center;justify-content:center;z-index:50}
+#gate.hidden{display:none}
+#gate .box{background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:24px 26px;width:min(380px,92vw);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+#gate h2{margin:0 0 6px;font-size:18px;color:#1f2430}
+#gate p{margin:0 0 14px;font-size:13px;color:#5a6270}
+#gate input{width:100%;padding:10px;background:#fff;color:#1f2430;border:1px solid #d4d8e0;border-radius:8px;font:inherit;margin-bottom:12px}
+#gate button{width:100%;background:#3b6ef6;color:#fff;border:0;border-radius:8px;padding:10px;font:inherit;cursor:pointer}
+#gate .err{color:#c0392b;font-size:12px;margin:-6px 0 12px}
 </style></head><body>
 <nav id="side">
 <div class="brand" id="brand">RYME AI</div>
@@ -90,13 +98,20 @@ button:disabled{opacity:.5;cursor:wait}
 <form id="f"><button type="button" id="clip" title="Importer des fichiers (tous types)">📎</button><input type="file" id="file" multiple hidden><textarea id="t" placeholder="Écrivez votre message… (Entrée pour envoyer, /aide pour les commandes)"></textarea><button id="b" type="submit">Envoyer</button></form>
 </div>
 <aside id="drawer"><div id="dwrap"><div id="dh"><b id="dtitle"></b><button id="dclose">Fermer ✕</button></div><div id="dbody"></div></div></aside>
+<div id="gate" class="hidden"><div class="box"><h2>RYME AI en ligne</h2><p>Ce serveur est en ligne. Entrez le token d'accès pour continuer.</p><div class="err" id="gateerr"></div><input id="gatetok" type="password" placeholder="Token d'accès" autocomplete="off"><button id="gatebtn">Connecter</button></div></div>
 <script>
 const $=id=>document.getElementById(id),log=$('log'),t=$('t'),b=$('b'),dbody=$('dbody');
-let sid=Math.random().toString(36).slice(2),attached=[],ctrl=null,curRoot='',fast=false;
+let sid=Math.random().toString(36).slice(2),attached=[],ctrl=null,curRoot='',fast=false,token='';
+function authH(){return token?{'X-RYME-Token':token}:{}}
+function showGate(msg){const g=$('gate');$('gateerr').textContent=msg||'';g.classList.remove('hidden');$('gatetok').focus()}
+function hideGate(){$('gate').classList.add('hidden')}
 function el(tag,props,kids){const e=document.createElement(tag);Object.assign(e,props||{});(kids||[]).forEach(k=>e.appendChild(typeof k==='string'?document.createTextNode(k):k));return e}
-async function jget(url){const r=await fetch(url);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||('Erreur '+r.status));return j}
-async function jpost(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||('Erreur '+r.status));return j}
-fetch('/health').then(r=>r.json()).then(j=>{document.title=j.name;$('name').textContent=j.name;$('brand').textContent=j.name}).catch(()=>{});
+async function jget(url){const r=await fetch(url,{headers:authH()});const j=await r.json().catch(()=>({}));if(r.status===401){showGate('Token invalide ou manquant.');throw new Error('401')}if(!r.ok)throw new Error(j.detail||('Erreur '+r.status));return j}
+async function jpost(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...authH()},body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));if(r.status===401){showGate('Token invalide ou manquant.');throw new Error('401')}if(!r.ok)throw new Error(j.detail||('Erreur '+r.status));return j}
+fetch('/health').then(r=>r.json()).then(j=>{document.title=j.name;$('name').textContent=j.name;$('brand').textContent=j.name;
+  if(j.online){token=localStorage.getItem('ryme_token')||'';if(token){hideGate()}else{showGate()}}}).catch(()=>{});
+$('gatebtn').onclick=()=>{token=$('gatetok').value.trim();if(!token){showGate('Entrez le token.');return}localStorage.setItem('ryme_token',token);hideGate()};
+$('gatetok').addEventListener('keydown',e=>{if(e.key==='Enter')$('gatebtn').click()});
 function add(cls,txt,imgs){const d=el('div',{className:'m '+cls,textContent:txt});(imgs||[]).forEach(u=>d.appendChild(el('img',{src:u})));log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
 function note(txt){const d=el('div',{className:'note',textContent:txt});log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
 function setFast(v,send){fast=v;const btn=$('fastbtn');if(fast)btn.classList.add('on');else btn.classList.remove('on');if(send)jpost('/api/fast',{session_id:sid,fast:fast}).catch(()=>{})}
@@ -118,7 +133,8 @@ async function stream(url,body,label){
  ctrl=new AbortController();setBusy(true);let w=add('a',label),bub=null,done=null,buf='';
  const newPh=txt=>{w=add('a',txt)};
  try{
-  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctrl.signal});
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...authH()},body:JSON.stringify(body),signal:ctrl.signal});
+  if(r.status===401){showGate('Token invalide ou manquant.');throw new Error('401')}
   if(!r.ok||!r.body)throw new Error('Erreur '+r.status);
   const rd=r.body.getReader(),dec=new TextDecoder();
   for(;;){const{value,done:fin}=await rd.read();if(fin)break;buf+=dec.decode(value,{stream:true});let i;

@@ -1,8 +1,8 @@
-"""Serveur local : http://127.0.0.1:8000"""
+"""Serveur : http://127.0.0.1:8000 en local, http://<adresse>:8000 en ligne (RYME_ONLINE=1)."""
 import json
 from pathlib import Path
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, StreamingResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from . import orchestrator, commands, attachments, api, config
@@ -10,8 +10,11 @@ from .session import Session
 
 app = FastAPI(title=config.NAME)
 SESSIONS: dict[str, Session] = {}
-app.mount("/files", StaticFiles(directory=str(config.WORKSPACE)), name="files")
 INLINE_IMAGES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"}
+# En ligne, /files n'est pas monté : les fichiers sont servis uniquement via
+# /api/download (authentifié), jamais en direct.
+if not config.ONLINE:
+    app.mount("/files", StaticFiles(directory=str(config.WORKSPACE)), name="files")
 
 
 class FileIn(BaseModel):
@@ -98,6 +101,17 @@ def _guard(fn):
         raise HTTPException(status_code=400, detail=str(e))
 
 
+@app.middleware("http")
+async def _auth_mw(request: Request, call_next):
+    """En mode en ligne, exige le token sur toutes les routes sauf / et /health."""
+    if config.ONLINE and config.TOKEN and request.url.path not in ("/", "/health"):
+        tok = (request.headers.get("X-RYME-Token")
+               or request.headers.get("Authorization", "").removeprefix("Bearer ").strip())
+        if tok != config.TOKEN:
+            return JSONResponse({"detail": "Token manquant ou invalide."}, status_code=401)
+    return await call_next(request)
+
+
 @app.get("/")
 def home():
     return FileResponse(Path(__file__).parent / "static" / "index.html")
@@ -105,7 +119,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return {"name": config.NAME, "model": config.MODEL}
+    return {"name": config.NAME, "model": config.MODEL, "online": config.ONLINE}
 
 
 @app.post("/chat")

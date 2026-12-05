@@ -217,8 +217,17 @@ REGISTRY = {
 }
 
 
+def _tool_enabled(name: str) -> bool:
+    """En ligne, run_command/run_python sont désactivés (risque) sauf si RYME_ONLINE_TOOLS=1."""
+    if config.LITE and name == "generate_image":
+        return False
+    if config.ONLINE and not config.ONLINE_TOOLS and name in ("run_command", "run_python"):
+        return False
+    return True
+
+
 def active_schemas() -> list:
-    return [v[2] for k, v in REGISTRY.items() if not (config.LITE and k == "generate_image")]
+    return [v[2] for k, v in REGISTRY.items() if _tool_enabled(k)]
 
 
 def needs_approval(name: str, s) -> bool:
@@ -243,7 +252,7 @@ def describe_call(name: str, args: dict) -> dict:
 
 def call_tool(s, name: str, args) -> str:
     entry = REGISTRY.get(name)
-    if not entry or (config.LITE and name == "generate_image"):
+    if not entry or not _tool_enabled(name):
         return f"Outil indisponible : {name}"
     if not isinstance(args, dict):
         args = {}
