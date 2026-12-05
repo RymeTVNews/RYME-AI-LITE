@@ -140,7 +140,7 @@ async function stream(url,body,label){
   for(;;){const{value,done:fin}=await rd.read();if(fin)break;buf+=dec.decode(value,{stream:true});let i;
    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+1);if(!line.trim())continue;const ev=JSON.parse(line);
     if(ev.type==='token'){if(!bub){if(w){w.remove();w=null}bub=add('a','')}let tx=ev.text;if(!bub.textContent)tx=tx.replace(/^\s+/,'');bub.textContent+=tx;log.scrollTop=log.scrollHeight}
-    else if(ev.type==='tool'){if(w){w.remove();w=null}bub=null;note('🔧 '+ev.name+(ev.text?' : '+ev.text.replace(/\s+/g,' '):''));newPh('RYME continue…')}
+    else if(ev.type==='tool'){if(w){w.remove();w=null}bub=null;newPh('RYME travaille…')}
     else if(ev.type==='done'){done=ev}}}
  }catch(e){if(e.name==='AbortError')note('⏹ Arrêté.');else add('a','Erreur : '+e)}
  finally{if(w)w.remove();setBusy(false);ctrl=null}
