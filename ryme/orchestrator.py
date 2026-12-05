@@ -48,26 +48,28 @@ class _ThinkFilter:
         return r
 
 
-def _payload(messages: list, with_tools: bool, stream: bool) -> dict:
-    p = {"model": config.MODEL, "messages": messages, "stream": stream,
-         "options": {"num_ctx": config.NUM_CTX}}
+def _payload(messages: list, with_tools: bool, stream: bool, s=None) -> dict:
+    fast = bool(s is not None and s.fast)
+    model = config.FAST_MODEL if fast else config.MODEL
+    p = {"model": model, "messages": messages, "stream": stream,
+         "options": {"num_ctx": config.FAST_NUM_CTX if fast else config.NUM_CTX}}
     if with_tools:
         p["tools"] = tools.active_schemas()
-    if config.MODEL.startswith("qwen3"):
-        p["think"] = config.THINK
+    if model.startswith("qwen3"):
+        p["think"] = False if fast else config.THINK
     return p
 
 
-def _chat(messages: list, with_tools: bool = True) -> dict:
-    r = httpx.post(f"{config.OLLAMA_URL}/api/chat", json=_payload(messages, with_tools, False), timeout=900)
+def _chat(messages: list, with_tools: bool = True, s=None) -> dict:
+    r = httpx.post(f"{config.OLLAMA_URL}/api/chat", json=_payload(messages, with_tools, False, s), timeout=900)
     r.raise_for_status()
     return r.json()["message"]
 
 
-def _chat_stream(messages: list):
+def _chat_stream(messages: list, s=None):
     """Produit ("token", texte) au fil de l'eau, puis ("message", message_complet)."""
     filt, parts, calls = _ThinkFilter(), [], []
-    with httpx.stream("POST", f"{config.OLLAMA_URL}/api/chat", json=_payload(messages, True, True), timeout=900) as r:
+    with httpx.stream("POST", f"{config.OLLAMA_URL}/api/chat", json=_payload(messages, True, True, s), timeout=900) as r:
         if r.status_code >= 400:
             r.read()
             r.raise_for_status()
@@ -100,7 +102,8 @@ def _size(h) -> int:
 
 def trim(s):
     """Garde la conversation dans la mémoire du modèle : retire les plus anciens échanges, puis raccourcit les résultats d'outils."""
-    h, budget = s.history, config.NUM_CTX * 3
+    ctx = config.FAST_NUM_CTX if s.fast else config.NUM_CTX
+    h, budget = s.history, ctx * 3
     while _size(h) > budget:
         j = next((i for i in range(2, len(h)) if h[i]["role"] == "user"), None)
         if j is None:
@@ -116,7 +119,7 @@ def compact(s) -> str:
     """Résume la conversation pour libérer de la mémoire (comme /compact de Claude Code)."""
     msgs = s.history + [{"role": "user", "content":
                          "Résume cette conversation en 8 lignes maximum : demande, décisions, fichiers touchés, ce qui reste à faire."}]
-    summary = _THINK.sub("", _chat(msgs, with_tools=False).get("content", "")).strip()
+    summary = _THINK.sub("", _chat(msgs, with_tools=False, s=s).get("content", "")).strip()
     s.history = [s.history[0],
                  {"role": "user", "content": "Résumé de la conversation précédente :\n" + summary},
                  {"role": "assistant", "content": "Compris, je continue à partir de ce résumé."}]
@@ -146,10 +149,11 @@ def _done(reply, images, streamed=False, pending=None) -> dict:
 
 def _loop_gen(s, images: list):
     try:
-        for _ in range(config.MAX_STEPS):
+        max_steps = config.FAST_MAX_STEPS if s.fast else config.MAX_STEPS
+        for _ in range(max_steps):
             trim(s)
             emitted, msg = False, None
-            for kind, val in _chat_stream(s.history):
+            for kind, val in _chat_stream(s.history, s):
                 if kind == "token":
                     emitted = True
                     yield {"type": "token", "text": val}

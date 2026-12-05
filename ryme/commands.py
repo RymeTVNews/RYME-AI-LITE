@@ -4,6 +4,7 @@ from . import config, orchestrator, plugins
 
 AIDE = """Commandes disponibles :
 /aide : cette liste
+/rapide : active ou désactive l'agent de conversation rapide (modèle plus petit, réponses plus rapides)
 /dossier : affiche le dossier de travail ; /dossier C:\\chemin\\vers\\projet le change
 /init : crée un fichier RYME.md (instructions du projet) dans le dossier de travail
 /mode auto | demander : modifier les fichiers sans demander, ou demander avant (par défaut)
@@ -13,7 +14,8 @@ AIDE = """Commandes disponibles :
 
 {plugins}
 
-Autorisations : écrire ou modifier un fichier demande votre accord (sauf /mode auto) ; lancer une commande ou du Python demande toujours votre accord."""
+Autorisations : écrire ou modifier un fichier demande votre accord (sauf /mode auto) ; lancer une commande ou du Python demande toujours votre accord.
+RYME répond en français, de façon directe et courte. Les réponses s'affichent mot par mot."""
 
 INIT = """# Instructions du projet
 
@@ -50,6 +52,14 @@ def handle(s, text: str):
         if arg.lower() in ("auto", "demander"):
             s.auto_edits = arg.lower() == "auto"
         return {"reply": "Mode : " + ("modifications de fichiers automatiques" if s.auto_edits else "demander avant de modifier")}
+    if cmd == "/rapide":
+        if arg.lower() in ("oui", "on", "1", "vrai"):
+            s.fast = True
+        elif arg.lower() in ("non", "off", "0", "faux"):
+            s.fast = False
+        else:
+            s.fast = not s.fast
+        return {"reply": "Agent rapide : " + ("activé (réponses plus rapides)" if s.fast else "désactivé")}
     if cmd == "/taches":
         return {"reply": s.tasks or "Aucune tâche en cours."}
     if cmd == "/compact":

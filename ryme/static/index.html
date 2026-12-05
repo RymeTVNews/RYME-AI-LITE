@@ -2,48 +2,50 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RYME AI</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,sans-serif;background:#0f1117;color:#e8e8ee;height:100vh;display:flex;overflow:hidden}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#ffffff;color:#1f2430;height:100vh;display:flex;overflow:hidden}
 button{font:inherit}
-#side{width:236px;flex:none;background:#12141c;border-right:1px solid #262a38;overflow-y:auto;padding:12px 8px}
-#side .brand{font-weight:700;letter-spacing:1px;padding:4px 8px 12px}
-#side details{margin-bottom:4px}#side summary{cursor:pointer;padding:8px 10px;border-radius:8px;font-size:14px;list-style:none;user-select:none}
-#side summary::-webkit-details-marker{display:none}#side summary:hover{background:#1c2030}
+#side{width:236px;flex:none;background:#ffffff;border-right:1px solid #e4e7ec;overflow-y:auto;padding:12px 8px}
+#side .brand{font-weight:700;letter-spacing:1px;padding:4px 8px 12px;color:#1f2430}
+#side details{margin-bottom:4px}#side summary{cursor:pointer;padding:8px 10px;border-radius:8px;font-size:14px;list-style:none;user-select:none;color:#1f2430}
+#side summary::-webkit-details-marker{display:none}#side summary:hover{background:#f0f1f5}
 #side summary::before{content:"▸ ";color:#8a90a6}#side details[open]>summary::before{content:"▾ "}
-#side .items{padding:2px 0 6px 14px}#side .items button,#side .items .lab{display:block;width:100%;text-align:left;background:none;border:0;color:#c9cde0;padding:6px 10px;border-radius:6px;font-size:13px;cursor:pointer}
-#side .items button:hover{background:#1c2030}#side .lab{color:#8a90a6!important;cursor:default!important;font-size:11px!important;padding-top:10px!important}
-#main{flex:1 1 0;display:flex;flex-direction:column;min-width:0;overflow:hidden}
-header{padding:10px 20px;background:#171a23;border-bottom:1px solid #262a38;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-header h1{font-size:18px;margin:0;letter-spacing:1px}header .sp{flex:1}
-header label{font-size:13px;color:#aab}header button{background:#262a38;color:#e8e8ee;border:0;padding:7px 12px;border-radius:8px;cursor:pointer}
-#root{font-size:12px;color:#8a90a6;padding:4px 20px;background:#13151d;border-bottom:1px solid #1d2030}
-#tasks{white-space:pre-wrap;font-size:12px;color:#c9cde0;padding:6px 20px;background:#13151d;border-bottom:1px solid #1d2030;display:none}
-#log{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
-.m{max-width:820px;padding:12px 14px;border-radius:12px;white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}
-.u{align-self:flex-end;background:#2b3a67}.a{align-self:flex-start;background:#1d212d}
-.note{align-self:flex-start;font-size:12px;color:#8a90a6;padding:0 6px}
+#side .items{padding:2px 0 6px 14px}#side .items button,#side .items .lab{display:block;width:100%;text-align:left;background:none;border:0;color:#3a4150;padding:6px 10px;border-radius:6px;font-size:13px;cursor:pointer}
+#side .items button:hover{background:#f0f1f5}#side .lab{color:#8a90a6!important;cursor:default!important;font-size:11px!important;padding-top:10px!important}
+#main{flex:1 1 0;display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#ffffff}
+header{padding:10px 20px;background:#ffffff;border-bottom:1px solid #e4e7ec;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;letter-spacing:1px;color:#1f2430}header .sp{flex:1}
+header label{font-size:13px;color:#5a6270}header button{background:#f4f5f7;color:#1f2430;border:1px solid #d4d8e0;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:13px}
+#fastbtn.on{background:#3b6ef6;color:#fff;border-color:#3b6ef6}
+#root{font-size:12px;color:#6a7180;padding:4px 20px;background:#fafbfc;border-bottom:1px solid #eef0f4}
+#tasks{white-space:pre-wrap;font-size:12px;color:#3a4150;padding:6px 20px;background:#fafbfc;border-bottom:1px solid #eef0f4;display:none}
+#log{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px;background:#ffffff}
+.m{max-width:820px;padding:12px 14px;border-radius:12px;white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere;font-size:14px}
+.u{align-self:flex-end;background:#e8f0fe;color:#1f2430;border:1px solid #d2e3fc}
+.a{align-self:flex-start;background:#ffffff;color:#1f2430;border:1px solid #e4e7ec}
+.note{align-self:flex-start;font-size:12px;color:#6a7180;padding:0 6px}
 .a img{max-width:100%;border-radius:8px;margin-top:10px;display:block}
-.card{border:1px solid #6b5b20;background:#241f10}.card h3{margin:0 0 8px;font-size:14px;color:#f1c40f}
-.card pre{margin:6px 0;padding:8px;background:#0f1117;border-radius:8px;white-space:pre-wrap;font-size:12px;max-height:200px;overflow:auto}
-.card .t{font-size:12px;color:#aab}.card button{margin:8px 8px 0 0;border:0;border-radius:8px;padding:8px 16px;cursor:pointer;font-size:14px}
-.ok{background:#2e9d5b;color:#fff}.no{background:#a33;color:#fff}
-#chips{display:flex;flex-wrap:wrap;gap:8px;padding:8px 20px 0;background:#171a23}.chip{background:#262a38;border-radius:14px;padding:4px 10px;font-size:13px}.chip b{cursor:pointer;margin-left:6px;color:#f88}
-#clip{background:#262a38;color:#e8e8ee;border:0;border-radius:10px;padding:0 14px;font-size:18px;cursor:pointer}
-body.drag #log{outline:2px dashed #5b7cff}
-form{display:flex;gap:10px;padding:14px 20px;background:#171a23;border-top:1px solid #262a38}
-textarea{flex:1;min-width:0;resize:none;height:54px;background:#0f1117;color:#e8e8ee;border:1px solid #262a38;border-radius:10px;padding:10px;font:inherit}
-#b{background:#5b7cff;color:#fff;border:0;border-radius:10px;padding:0 22px;font-size:15px;cursor:pointer;min-width:96px}#b.stop{background:#a33}
-#drawer{width:0;flex:none;max-width:70vw;background:#12141c;border-left:1px solid #262a38;overflow:hidden;transition:width .15s}
+.card{border:1px solid #e6c34a;background:#fff8e6}.card h3{margin:0 0 8px;font-size:14px;color:#8a6d00}
+.card pre{margin:6px 0;padding:8px;background:#ffffff;border:1px solid #eef0f4;border-radius:8px;white-space:pre-wrap;font-size:12px;max-height:200px;overflow:auto}
+.card .t{font-size:12px;color:#5a6270}.card button{margin:8px 8px 0 0;border:0;border-radius:8px;padding:8px 16px;cursor:pointer;font-size:14px}
+.ok{background:#2e9d5b;color:#fff}.no{background:#c0392b;color:#fff}
+#chips{display:flex;flex-wrap:wrap;gap:8px;padding:8px 20px 0;background:#ffffff}.chip{background:#f4f5f7;border:1px solid #e4e7ec;border-radius:14px;padding:4px 10px;font-size:13px}.chip b{cursor:pointer;margin-left:6px;color:#c0392b}
+#clip{background:#f4f5f7;color:#1f2430;border:1px solid #d4d8e0;border-radius:10px;padding:0 14px;font-size:18px;cursor:pointer}
+body.drag #log{outline:2px dashed #3b6ef6}
+form{display:flex;gap:10px;padding:14px 20px;background:#ffffff;border-top:1px solid #e4e7ec}
+textarea{flex:1;min-width:0;resize:none;height:54px;background:#ffffff;color:#1f2430;border:1px solid #d4d8e0;border-radius:10px;padding:10px;font:inherit}
+#b{background:#3b6ef6;color:#fff;border:0;border-radius:10px;padding:0 22px;font-size:15px;cursor:pointer;min-width:96px}#b.stop{background:#c0392b}
+#drawer{width:0;flex:none;max-width:70vw;background:#ffffff;border-left:1px solid #e4e7ec;overflow:hidden;transition:width .15s}
 #drawer.open{width:min(420px,70vw)}#dwrap{width:min(420px,70vw);height:100%;display:flex;flex-direction:column}
-#dh{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid #262a38;gap:8px}#dh b{flex:1}
-#dh button{background:#262a38;color:#e8e8ee;border:0;border-radius:8px;padding:5px 10px;cursor:pointer}
-#dbody{flex:1;overflow:auto;padding:12px 14px;font-size:13px}
-#dbody input[type=text]{width:100%;padding:8px;background:#0f1117;color:#e8e8ee;border:1px solid #262a38;border-radius:8px;margin-bottom:10px}
-#dbody .row{display:block;width:100%;text-align:left;background:none;border:0;color:#c9cde0;padding:5px 6px;border-radius:6px;cursor:pointer;overflow-wrap:anywhere}
-#dbody .row:hover{background:#1c2030}#dbody .row small{color:#8a90a6;display:block}
-#dbody pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0f1117;padding:10px;border-radius:8px;font-size:12px}
-#dbody iframe{width:100%;height:340px;border:1px solid #262a38;border-radius:8px;background:#fff}
+#dh{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid #eef0f4;gap:8px}#dh b{flex:1;color:#1f2430}
+#dh button{background:#f4f5f7;color:#1f2430;border:1px solid #d4d8e0;border-radius:8px;padding:5px 10px;cursor:pointer}
+#dbody{flex:1;overflow:auto;padding:12px 14px;font-size:13px;color:#3a4150}
+#dbody input[type=text]{width:100%;padding:8px;background:#ffffff;color:#1f2430;border:1px solid #d4d8e0;border-radius:8px;margin-bottom:10px}
+#dbody .row{display:block;width:100%;text-align:left;background:none;border:0;color:#3a4150;padding:5px 6px;border-radius:6px;cursor:pointer;overflow-wrap:anywhere}
+#dbody .row:hover{background:#f0f1f5}#dbody .row small{color:#8a90a6;display:block}
+#dbody pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f9fafb;border:1px solid #eef0f4;padding:10px;border-radius:8px;font-size:12px}
+#dbody iframe{width:100%;height:340px;border:1px solid #e4e7ec;border-radius:8px;background:#fff}
 #dbody img{max-width:100%;border-radius:8px}#dbody .act{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-#dbody .act button,#dbody .act a{background:#262a38;color:#e8e8ee;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none;font-size:13px}
+#dbody .act button,#dbody .act a{background:#f4f5f7;color:#1f2430;border:1px solid #e4e7ec;border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none;font-size:13px}
 #dbody ul{list-style:none;margin:0;padding-left:14px}#dbody ul.top{padding-left:0}
 button:disabled{opacity:.5;cursor:wait}
 </style></head><body>
@@ -79,23 +81,26 @@ button:disabled{opacity:.5;cursor:wait}
 </nav>
 <div id="main">
 <header><h1 id="name">RYME AI</h1><span class="sp"></span>
+<button id="fastbtn" title="Active l'agent de conversation rapide : modèle plus petit, pas de réflexion, réponses plus rapides">⚡ Agent rapide</button>
 <label title="Sinon, RYME demande votre accord avant d'écrire ou de modifier un fichier"><input type="checkbox" id="auto"> Modifier mes fichiers sans demander</label>
 <button id="reset">Nouvelle conversation</button></header>
 <div id="root"></div><div id="tasks"></div>
-<div id="log"><div class="m a">Bonjour, je suis RYME AI. Je tourne entièrement sur votre ordinateur. Posez une question, importez un fichier avec 📎, utilisez le menu à gauche, ou tapez /aide pour voir les commandes.</div></div>
+<div id="log"><div class="m a">Bonjour, je suis RYME AI. Je réponds en français, de façon directe et courte, et les réponses s'affichent mot par mot. Posez une question, importez un fichier avec 📎, utilisez le menu à gauche, tapez /aide, ou activez ⚡ Agent rapide pour des réponses plus rapides.</div></div>
 <div id="chips"></div>
 <form id="f"><button type="button" id="clip" title="Importer des fichiers (tous types)">📎</button><input type="file" id="file" multiple hidden><textarea id="t" placeholder="Écrivez votre message… (Entrée pour envoyer, /aide pour les commandes)"></textarea><button id="b" type="submit">Envoyer</button></form>
 </div>
 <aside id="drawer"><div id="dwrap"><div id="dh"><b id="dtitle"></b><button id="dclose">Fermer ✕</button></div><div id="dbody"></div></div></aside>
 <script>
 const $=id=>document.getElementById(id),log=$('log'),t=$('t'),b=$('b'),dbody=$('dbody');
-let sid=Math.random().toString(36).slice(2),attached=[],ctrl=null,curRoot='';
+let sid=Math.random().toString(36).slice(2),attached=[],ctrl=null,curRoot='',fast=false;
 function el(tag,props,kids){const e=document.createElement(tag);Object.assign(e,props||{});(kids||[]).forEach(k=>e.appendChild(typeof k==='string'?document.createTextNode(k):k));return e}
 async function jget(url){const r=await fetch(url);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||('Erreur '+r.status));return j}
 async function jpost(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||('Erreur '+r.status));return j}
 fetch('/health').then(r=>r.json()).then(j=>{document.title=j.name;$('name').textContent=j.name;$('brand').textContent=j.name}).catch(()=>{});
 function add(cls,txt,imgs){const d=el('div',{className:'m '+cls,textContent:txt});(imgs||[]).forEach(u=>d.appendChild(el('img',{src:u})));log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
 function note(txt){const d=el('div',{className:'note',textContent:txt});log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+function setFast(v,send){fast=v;const btn=$('fastbtn');if(fast)btn.classList.add('on');else btn.classList.remove('on');if(send)jpost('/api/fast',{session_id:sid,fast:fast}).catch(()=>{})}
+$('fastbtn').onclick=()=>setFast(!fast,true);
 function renderChips(){const c=$('chips');c.innerHTML='';attached.forEach((a,i)=>{const s=el('span',{className:'chip',textContent:'📎 '+a.name});s.appendChild(el('b',{textContent:'×',onclick:()=>{attached.splice(i,1);renderChips()}}));c.appendChild(s)})}
 function addFiles(list){for(const f of list){if(attached.length>=5){alert('5 fichiers maximum');break}if(f.size>15000000){alert(f.name+' : trop gros (15 Mo maximum)');continue}
 const r=new FileReader();r.onload=()=>{attached.push({name:f.name,data:String(r.result).split(',')[1]||''});renderChips()};r.readAsDataURL(f)}}
@@ -103,7 +108,7 @@ const fi=$('file');$('clip').onclick=()=>fi.click();fi.onchange=()=>{addFiles(fi
 document.addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});document.addEventListener('dragleave',()=>document.body.classList.remove('drag'));
 document.addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');addFiles(e.dataTransfer.files)});
 function status(j){if(j.root){curRoot=j.root;$('root').textContent='Dossier de travail : '+j.root}const k=$('tasks');k.style.display=j.tasks?'block':'none';k.textContent=j.tasks?('Tâches :\n'+j.tasks):'';
-if(typeof j.auto_edits==='boolean')$('auto').checked=j.auto_edits;if(typeof j.artifacts==='number')$('artcount').textContent=j.artifacts?('('+j.artifacts+')'):''}
+if(typeof j.auto_edits==='boolean')$('auto').checked=j.auto_edits;if(typeof j.fast==='boolean')setFast(j.fast,false);if(typeof j.artifacts==='number')$('artcount').textContent=j.artifacts?('('+j.artifacts+')'):''}
 function card(items){const d=el('div',{className:'m a card'},[el('h3',{textContent:'RYME demande votre autorisation'})]);
 items.forEach(it=>{d.appendChild(el('div',{className:'t',textContent:(it.ask?'⚠ ':'')+it.tool}));d.appendChild(el('pre',{textContent:it.text}))});
 d.appendChild(el('button',{className:'ok',textContent:'Autoriser',onclick:()=>decide(d,true)}));d.appendChild(el('button',{className:'no',textContent:'Refuser',onclick:()=>decide(d,false)}));log.appendChild(d);log.scrollTop=log.scrollHeight}
@@ -125,10 +130,10 @@ async function stream(url,body,label){
  finally{if(w)w.remove();setBusy(false);ctrl=null}
  if(done)finish(done)
 }
-function decide(d,yes){d.remove();stream('/approve/stream',{session_id:sid,approve:yes},yes?'Action autorisée, RYME continue…':'Action refusée, RYME continue…')}
+function decide(d,yes){d.remove();stream('/approve/stream',{session_id:sid,approve:yes,fast:fast},yes?'Action autorisée, RYME continue…':'Action refusée, RYME continue…')}
 function send(){if(ctrl){ctrl.abort();return}const q=t.value.trim();if(!q&&!attached.length)return;const files=attached;attached=[];renderChips();t.value='';
  add('u',(files.length?'📎 '+files.map(f=>f.name).join(', ')+'\n':'')+q);
- stream('/chat/stream',{message:q,files:files,session_id:sid,auto_edits:$('auto').checked},'RYME réfléchit… (la première réponse peut prendre une minute)')}
+ stream('/chat/stream',{message:q,files:files,session_id:sid,auto_edits:$('auto').checked,fast:fast},'RYME réfléchit… (la première réponse peut prendre une minute)')}
 $('f').addEventListener('submit',e=>{e.preventDefault();send()});
 t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!ctrl)send()}});
 function newChat(msg){return jpost('/reset',{session_id:sid}).then(()=>{sid=Math.random().toString(36).slice(2);log.innerHTML='';add('a',msg||'Nouvelle conversation démarrée.')})}
@@ -164,9 +169,9 @@ const ACTS={
  'search-project':()=>searchPanel('Rechercher dans le projet','Mot ou expression, puis Entrée',async(q,out)=>{const j=await jget('/api/search?session_id='+sid+'&scope=project&q='+encodeURIComponent(q));
   if(!j.results.length)out.textContent='Aucun résultat.';j.results.forEach(r=>out.appendChild(el('button',{className:'row',onclick:()=>showFile(r.path)},[r.path+':'+r.line,el('small',{textContent:r.text})])))}),
  'search-chat':()=>searchPanel('Rechercher dans la conversation','Mot ou expression, puis Entrée',async(q,out)=>{const ms=[...log.querySelectorAll('.m')].filter(m=>q&&m.textContent.toLowerCase().includes(q.toLowerCase()));
-  if(!ms.length)out.textContent='Aucun résultat.';ms.forEach(m=>out.appendChild(el('button',{className:'row',textContent:m.textContent.slice(0,120),onclick:()=>{m.scrollIntoView({behavior:'smooth',block:'center'});m.style.outline='2px solid #5b7cff';setTimeout(()=>m.style.outline='',2000)}})))}),
+  if(!ms.length)out.textContent='Aucun résultat.';ms.forEach(m=>out.appendChild(el('button',{className:'row',textContent:m.textContent.slice(0,120),onclick:()=>{m.scrollIntoView({behavior:'smooth',block:'center'});m.style.outline='2px solid #3b6ef6';setTimeout(()=>m.style.outline='',2000)}})))}),
  'search-web':()=>searchPanel('Rechercher sur le web','Votre recherche, puis Entrée',async(q,out)=>{const j=await jget('/api/search?scope=web&q='+encodeURIComponent(q));
-  if(!j.results.length)out.textContent='Aucun résultat.';j.results.forEach(r=>out.appendChild(el('div',{className:'row'},[el('a',{href:r.url,target:'_blank',rel:'noopener noreferrer',textContent:r.title,style:'color:#8fb0ff'}),el('small',{textContent:r.body})])))}),
+  if(!j.results.length)out.textContent='Aucun résultat.';j.results.forEach(r=>out.appendChild(el('div',{className:'row'},[el('a',{href:r.url,target:'_blank',rel:'noopener noreferrer',textContent:r.title,style:'color:#3b6ef6'}),el('small',{textContent:r.body})])))}),
  'folder':async()=>{const p=prompt('Chemin complet du dossier de travail :',curRoot);if(!p)return;try{const j=await jpost('/chat',{message:'/dossier '+p,session_id:sid});status(j);add('a',j.reply)}catch(e){alert(e.message)}},
  'explorer':()=>drawer('Fichiers du projet',treeList('')),
  'ryme-md':async()=>{try{await showFile('RYME.md')}catch(e){}if(!dbody.querySelector('pre')){drawer('RYME.md',el('div',{textContent:'Pas encore de fichier RYME.md dans ce dossier. Il contient les instructions du projet, lues à chaque conversation.'}),el('div',{className:'act'},[el('button',{textContent:'Créer RYME.md',onclick:async()=>{const j=await jpost('/chat',{message:'/init',session_id:sid});note(j.reply);showFile('RYME.md')}})]))}},

@@ -6,6 +6,7 @@ class Session:
     def __init__(self):
         self.root = config.WORKSPACE
         self.auto_edits = False      # True : écrire/modifier des fichiers sans demander
+        self.fast = False            # True : agent de conversation rapide (modèle petit, pas de réflexion)
         self.pending = None          # appels d'outils en attente d'autorisation
         self.tasks = ""
         self.artifacts = []          # fichiers créés ou modifiés par l'IA

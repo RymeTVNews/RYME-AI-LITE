@@ -11,6 +11,10 @@ CHECKPOINT = os.getenv("RYME_CHECKPOINT", "sd_xl_base_1.0.safetensors")
 NUM_CTX = int(os.getenv("RYME_NUM_CTX", "4096" if LITE else "6144"))
 THINK = os.getenv("RYME_THINK", "0") == "1"   # réflexion longue de qwen3 (plus lent)
 MAX_STEPS = int(os.getenv("RYME_MAX_STEPS", "10"))
+# Agent de conversation rapide : modèle plus petit, pas de réflexion, contexte réduit
+FAST_MODEL = os.getenv("RYME_FAST_MODEL", "qwen3:4b" if LITE else "qwen3:8b")
+FAST_NUM_CTX = int(os.getenv("RYME_FAST_NUM_CTX", "2048"))
+FAST_MAX_STEPS = int(os.getenv("RYME_FAST_MAX_STEPS", "4"))
 MAX_FILE_CHARS = int(os.getenv("RYME_MAX_FILE_CHARS", "6000" if LITE else "20000"))   # taille montrée au modèle
 MAX_TOOL_CHARS = int(os.getenv("RYME_MAX_TOOL_CHARS", "3000" if LITE else "8000"))
 MAX_UPLOAD_BYTES = 15_000_000
@@ -25,7 +29,8 @@ def system_prompt(root: Path) -> str:
              "chercher sur le web, lire une page web, tenir une liste de tâches"
              + ("" if LITE else ", générer des images"))
     p = (f"Tu es {NAME}, un assistant IA local et autonome, proche de Claude Code.\n"
-         "Tu réponds dans la langue de l'utilisateur, de façon claire et courte.\n"
+         "Tu réponds TOUJOURS en français, de façon directe et courte : une ou deux phrases maximum, "
+         "sans préambule, sans répétitions. Si la demande est simple, réponds en une phrase.\n"
          f"Dossier de travail : {root}\n"
          f"Tu peux : {tools}.\n"
          "Règles : lis un fichier avant de le modifier ; pour une petite modification utilise edit_file ; "

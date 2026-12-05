@@ -26,6 +26,20 @@ Quand elle est finie, un raccourci **RYME AI LITE** apparaît sur le bureau.
 Double-cliquez sur le raccourci **RYME AI LITE** : le navigateur s'ouvre sur http://127.0.0.1:8000.
 Le premier message est lent (chargement du modèle). Pour arrêter, fermez la fenêtre noire du serveur.
 
+## Interface et conversation
+
+L'affichage est une **page web sur fond blanc**, claire et lisible. Toutes les conversations sont en **français**, et les réponses de RYME AI LITE sont **directes et courtes** (une ou deux phrases maximum, sans préambule).
+
+### Agent de conversation rapide
+
+Le bouton **⚡ Agent rapide** (en haut à droite, ou la commande `/rapide`) active un agent optimisé pour la vitesse :
+
+- **Modèle plus petit** (`qwen3:8b` au lieu de `qwen3:14b`, configurable via `RYME_FAST_MODEL`) ;
+- **réflexion désactivée** (pas de `think`) ;
+- **contexte réduit** (`RYME_FAST_NUM_CTX`, défaut 2048) et **moins d'étapes** (`RYME_FAST_MAX_STEPS`, défaut 4).
+
+Idéal pour les questions simples où la rapidité prime.
+
 ## Importer des fichiers (tous types)
 
 Le bouton 📎 (ou le glisser-déposer) ajoute jusqu'à 5 fichiers de 15 Mo maximum :
@@ -48,7 +62,7 @@ Le modèle voit le début du texte (6000 caractères en Lite) ; le texte complet
 - **Dossier de projet :** `/dossier C:\mon\projet` fait travailler l'IA dans votre dossier ; elle ne peut pas sortir de ce dossier.
 - **Mémoire du projet :** `/init` crée un fichier `RYME.md` (instructions lues à chaque conversation).
 - **Mémoire de conversation :** les vieux messages sont retirés automatiquement ; `/compact` résume la conversation.
-- **Commandes :** `/aide`, `/dossier`, `/init`, `/mode`, `/taches`, `/compact`, `/nouveau`.
+- **Commandes :** `/aide`, `/rapide`, `/dossier`, `/init`, `/mode`, `/taches`, `/compact`, `/nouveau`.
 
 - **Réponses en continu :** le texte s'affiche mot par mot ; le bouton **Arrêter** (à la place d'Envoyer pendant la génération) interrompt la réponse.
 
@@ -87,7 +101,7 @@ Relancez la même ligne PowerShell : elle remplace les fichiers du programme et 
 
 ## À savoir
 
-- Sur un processeur seul, les réponses sont lentes (quelques mots par seconde) et moins fiables qu'avec un gros modèle.
+- Sur un processeur seul, les réponses sont lentes (quelques mots par seconde) et moins fiables qu'avec un gros modèle. Utilisez **⚡ Agent rapide** pour accélérer les conversations simples.
 - Le code et les commandes demandés à l'IA s'exécutent directement sur votre PC, mais seulement après votre accord.
 - Les scripts d'installation n'ont pas encore été testés sur un vrai Windows : en cas d'erreur, ouvrez une « issue » avec le message affiché.
 

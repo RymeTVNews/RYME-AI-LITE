@@ -24,11 +24,13 @@ class Msg(BaseModel):
     files: list[FileIn] = []
     session_id: str = "default"
     auto_edits: bool | None = None
+    fast: bool | None = None
 
 
 class Approve(BaseModel):
     session_id: str = "default"
     approve: bool = False
+    fast: bool | None = None
 
 
 class Reset(BaseModel):
@@ -40,6 +42,11 @@ class NameIn(BaseModel):
     name: str = ""
 
 
+class FastIn(BaseModel):
+    session_id: str = "default"
+    fast: bool = False
+
+
 def _sess(sid: str) -> Session:
     return SESSIONS.setdefault(sid, Session())
 
@@ -49,6 +56,7 @@ def _pack(s: Session, out: dict) -> dict:
     out["root"] = str(s.root)
     out["tasks"] = s.tasks
     out["auto_edits"] = s.auto_edits
+    out["fast"] = s.fast
     out["artifacts"] = len(s.artifacts)
     return out
 
@@ -57,6 +65,8 @@ def _prepare(s: Session, m: Msg):
     """Renvoie (réponse immédiate ou None, texte à donner au modèle)."""
     if m.auto_edits is not None:
         s.auto_edits = m.auto_edits
+    if m.fast is not None:
+        s.fast = m.fast
     text = m.message.strip()
     if text.startswith("/") and not m.files:
         out = commands.handle(s, text)
@@ -116,12 +126,16 @@ def chat_stream(m: Msg):
 @app.post("/approve")
 def approve(a: Approve):
     s = _sess(a.session_id)
+    if a.fast is not None:
+        s.fast = a.fast
     return _pack(s, orchestrator.resume(s, a.approve))
 
 
 @app.post("/approve/stream")
 def approve_stream(a: Approve):
     s = _sess(a.session_id)
+    if a.fast is not None:
+        s.fast = a.fast
     return _stream(s, orchestrator.resume_stream(s, a.approve))
 
 
@@ -183,3 +197,11 @@ def api_newfile(n: NameIn):
 @app.post("/api/newplugin")
 def api_newplugin():
     return api.new_plugin()
+
+
+@app.post("/api/fast")
+def api_fast(f: FastIn):
+    """Active/désactive l'agent de conversation rapide (sans lancer le modèle)."""
+    s = _sess(f.session_id)
+    s.fast = f.fast
+    return _pack(s, {"message": "Agent rapide : " + ("activé (réponses plus rapides)" if s.fast else "désactivé")})
