@@ -8,6 +8,8 @@ MODEL = os.getenv("RYME_MODEL", "qwen3:4b" if LITE else "qwen3:14b")
 FAST_MODEL = os.getenv("RYME_FAST_MODEL", "qwen3:1.7b" if LITE else MODEL)   # mode rapide : conversation sans outils
 FAST_NUM_CTX = int(os.getenv("RYME_FAST_NUM_CTX", "2048"))
 MAX_TOKENS = int(os.getenv("RYME_MAX_TOKENS", "800"))   # longueur maximale d'une réponse
+STUDIO_MODEL = os.getenv("RYME_STUDIO_MODEL", "")   # modèle des agents image/vidéo (par défaut : le modèle principal)
+STUDIO_TOKENS = int(os.getenv("RYME_STUDIO_TOKENS", "2200"))
 AUTO_SEARCH = os.getenv("RYME_AUTO_SEARCH", "1") != "0"   # recherche web avant chaque réponse
 SEARCH_RESULTS = int(os.getenv("RYME_SEARCH_RESULTS", "4"))
 SEARCH_TIMEOUT = int(os.getenv("RYME_SEARCH_TIMEOUT", "8"))

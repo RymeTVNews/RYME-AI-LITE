@@ -3,7 +3,7 @@ import json
 import re
 import time
 import httpx
-from . import research, config, tools
+from . import research, config, tools, studio
 
 _THINK = re.compile(r"<think>.*?</think>", re.S)
 
@@ -49,10 +49,10 @@ class _ThinkFilter:
         return r
 
 
-def _payload(messages: list, with_tools: bool, stream: bool, model: str = None, num_ctx: int = None) -> dict:
+def _payload(messages: list, with_tools: bool, stream: bool, model: str = None, num_ctx: int = None, max_tokens: int = None) -> dict:
     model = model or config.MODEL
     p = {"model": model, "messages": messages, "stream": stream, "keep_alive": config.KEEP_ALIVE,
-         "options": {"num_ctx": num_ctx or config.NUM_CTX, "num_predict": config.MAX_TOKENS}}
+         "options": {"num_ctx": num_ctx or config.NUM_CTX, "num_predict": max_tokens or config.MAX_TOKENS}}
     if with_tools:
         p["tools"] = tools.active_schemas()
     if model.startswith("qwen3"):
@@ -66,10 +66,10 @@ def _chat(messages: list, with_tools: bool = True) -> dict:
     return r.json()["message"]
 
 
-def _chat_stream(messages: list, model: str = None, with_tools: bool = True, num_ctx: int = None):
+def _chat_stream(messages: list, model: str = None, with_tools: bool = True, num_ctx: int = None, max_tokens: int = None):
     """Produit ("token", texte) au fil de l'eau, puis ("message", message_complet)."""
     filt, parts, calls = _ThinkFilter(), [], []
-    payload = _payload(messages, with_tools, True, model, num_ctx)
+    payload = _payload(messages, with_tools, True, model, num_ctx, max_tokens)
     with httpx.stream("POST", f"{config.OLLAMA_URL}/api/chat", json=payload, timeout=900) as r:
         if r.status_code >= 400:
             r.read()
@@ -243,6 +243,53 @@ def fast_stream(s, user_message: str):
         yield _done(f"Ollama a renvoyé une erreur : {e}", [], mode="rapide")
 
 
+def studio_stream(s, kind: str, desc: str):
+    """Agent Image / Vidéo 2D : le modèle écrit directement le SVG (ou la scène JSON), RYME l'extrait, le vérifie et l'enregistre.
+    Beaucoup plus fiable pour un petit modèle que de passer le code dans un appel d'outil."""
+    desc = " ".join((desc or "").split())[:400] or ("un paysage de montagne" if kind == "image" else "un soleil qui se lève")
+    s.history.append({"role": "user", "content": desc})
+    model = config.STUDIO_MODEL or config.MODEL
+    system = studio.SVG_SYSTEM if kind == "image" else studio.SCENE_SYSTEM
+    msgs = [{"role": "system", "content": system}, {"role": "user", "content": "Sujet : " + desc}]
+    yield {"type": "tool", "name": "agent image 2D" if kind == "image" else "agent vidéo 2D",
+           "text": "dessin en cours (1 à 5 minutes sur ce PC)"}
+    fail = ""
+    try:
+        for attempt in (1, 2):
+            text = ""
+            for ev, val in _chat_stream(msgs, model=model, with_tools=False, num_ctx=3072, max_tokens=config.STUDIO_TOKENS):
+                if ev == "message":
+                    text = _THINK.sub("", val.get("content", "") or "")
+            try:
+                if kind == "image":
+                    name = studio.save_image(studio.repair_svg(text), desc[:30])
+                    notes = []
+                else:
+                    name, notes = studio.save_video(studio.extract_scene(text), desc[:30])
+                url = f"/files/images/{name}"
+                reply = "Voici votre image." if kind == "image" else "Voici votre vidéo."
+                if notes:
+                    reply += " Voix indisponible (" + "; ".join(dict.fromkeys(notes)) + ") : sous-titres seulement."
+                s.history.append({"role": "assistant", "content": reply})
+                yield _done(reply, [url], mode="studio")
+                return
+            except ValueError as e:
+                fail = str(e)
+                if attempt == 1:
+                    yield {"type": "note", "text": "Première version inutilisable, correction en cours…"}
+                    msgs = msgs + [{"role": "assistant", "content": text[:3500]},
+                                   {"role": "user", "content": f"Erreur : {fail} Renvoie la version corrigée COMPLÈTE, sans explication."}]
+    except httpx.ConnectError:
+        yield _done("Ollama ne répond pas. Relancez RYME AI avec LANCER_RYME_AI.bat.", [], mode="studio")
+        return
+    except (httpx.HTTPStatusError, OllamaError) as e:
+        yield _done(f"Ollama a renvoyé une erreur : {str(e)[:300]}", [], mode="studio")
+        return
+    reply = f"Je n'ai pas réussi à créer {'l’image' if kind == 'image' else 'la vidéo'} ({fail[:150]}). Essayez une description plus simple et plus courte."
+    s.history.append({"role": "assistant", "content": reply})
+    yield _done(reply, [], mode="studio")
+
+
 def _repair(s):
     """Après une interruption (bouton Arrêter) : referme proprement un appel d'outil resté sans réponse."""
     h = s.history
@@ -288,6 +335,10 @@ def _last(gen) -> dict:
 
 def run(s, user_message: str) -> dict:
     return _last(run_stream(s, user_message))
+
+
+def run_studio(s, kind: str, desc: str) -> dict:
+    return _last(studio_stream(s, kind, desc))
 
 
 def run_fast(s, user_message: str) -> dict:

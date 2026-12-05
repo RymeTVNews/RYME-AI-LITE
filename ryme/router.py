@@ -18,3 +18,21 @@ def choose(s, text: str, has_files: bool = False, forced_agent: bool = False) ->
     if s.mode in ("rapide", "agent"):
         return s.mode
     return "agent" if needs_agent(text) else "rapide"
+
+
+_NOT = re.compile(r"^\s*(explique|expliquer|comment|pourquoi|qu['’]est|c['’]est quoi|quelle? est|quel est|d[ée]cris)", re.I)
+_MAKE = re.compile(r"(g[ée]n[èe]re|\bcr[ée]{1,2}\b|cr[ée]er|\bfais\b|\bfaire\b|fabrique|produis|r[ée]alise|dessine|dessiner|montre|donne|veux|voudrais|\bpeux|pourrais|besoin|illustre|\bun[e]? (nouvelle? )?(image|photo|vid[ée]o|animation))", re.I)
+_IMG = re.compile(r"(image|photo|dessin|illustration|logo|affiche|portrait|personnage|sc[èe]ne|paysage|avatar|ic[ôo]ne|caricature|poster|mascotte)", re.I)
+_VID = re.compile(r"(vid[ée]o|animation|anim[ée]e?\b|clip|film|dessin anim[ée])", re.I)
+
+
+def studio_request(text: str):
+    """Demande de création d'image ou de vidéo 2D en langage naturel → ("image" | "video", description), sinon None."""
+    t = (text or "").strip()
+    if not t or t.startswith("/") or _NOT.match(t) or "[Fichier joint" in t:
+        return None
+    if _VID.search(t) and (_MAKE.search(t) or _VID.match(t)):
+        return "video", t
+    if re.match(r"^\s*dessine", t, re.I) or (_MAKE.search(t) and _IMG.search(t)):
+        return "image", t
+    return None

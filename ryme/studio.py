@@ -207,3 +207,88 @@ def creations(limit: int = 60) -> list:
         if len(items) >= limit:
             break
     return items
+
+
+# ---------------- agents : consignes et extraction du résultat dans le texte du modèle ----------------
+SVG_SYSTEM = ("Tu es un illustrateur. Réponds UNIQUEMENT avec le code SVG complet, de <svg viewBox=\"0 0 800 600\" xmlns=\"http://www.w3.org/2000/svg\"> jusqu'à </svg>, "
+              "sans explication ni texte autour. Style : dessin 2D plat et coloré. Dessine d'abord un décor (fond, sol, ciel), puis le sujet bien centré et reconnaissable, puis quelques détails. "
+              "Utilise des formes simples (rect, circle, ellipse, polygon, path, line), des dégradés, 15 à 35 éléments au total, des couleurs vives. Pas de script, pas de lien, pas de balise image. "
+              "Exemple de structure : <svg viewBox=\"0 0 800 600\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"800\" height=\"600\" fill=\"#87ceeb\"/>"
+              "<rect y=\"430\" width=\"800\" height=\"170\" fill=\"#4caf50\"/><circle cx=\"650\" cy=\"110\" r=\"55\" fill=\"#ffd400\"/>"
+              "<circle cx=\"400\" cy=\"250\" r=\"60\" fill=\"#f5c9a0\"/><rect x=\"350\" y=\"310\" width=\"100\" height=\"150\" rx=\"20\" fill=\"#d32f2f\"/></svg>")
+SCENE_SYSTEM = ("Tu es un animateur 2D. Réponds UNIQUEMENT par un objet JSON (la scène), sans explication ni texte autour. Format : "
+                "{width:640, height:360, duration:4 à 8 (secondes), background:\"#rrggbb\", voice:\"femme\" ou \"homme\", "
+                "objects:[{type:rect|circle|ellipse|triangle|line|text, x, y (centre), w, h ou r, fill:\"#rrggbb\", anim:[{prop:x|y|w|h|r|opacity|rotation|scale|size|fill, from, to, start, end (secondes), ease:linear|in|out|inout, loop:repeat|pingpong}]}], "
+                "narration:[{text:\"phrase en français\", start:secondes}]}. "
+                "Les objets sont dessinés dans l'ordre : le fond d'abord. 8 à 20 objets, avec des mouvements visibles. narration = 2 à 4 phrases courtes en français qui décrivent ce qu'on voit. Exemple : " + EXAMPLE)
+
+
+def _strip_fences(text: str) -> str:
+    text = re.sub(r"<think>.*?</think>", "", str(text or ""), flags=re.S)
+    return re.sub(r"```[a-zA-Z]*", "", text).strip()
+
+
+def repair_svg(text: str) -> str:
+    """Extrait le SVG du texte du modèle ; si la réponse a été coupée, ferme les balises restées ouvertes."""
+    text = _strip_fences(text)
+    i = text.lower().find("<svg")
+    if i < 0:
+        raise ValueError("Aucun code SVG trouvé : répondez avec <svg viewBox=\"0 0 800 600\"> ... </svg>.")
+    s = text[i:]
+    j = s.lower().rfind("</svg>")
+    if j >= 0:
+        return s[:j + 6]
+    s = s[:s.rfind(">") + 1] if ">" in s else s
+    stack = []
+    for m in re.finditer(r"<(/?)([A-Za-z][\w:-]*)([^<>]*?)(/?)>", s):
+        close, name, _a, selfc = m.groups()
+        if selfc:
+            continue
+        if close:
+            if name in stack:
+                while stack and stack.pop() != name:
+                    pass
+        else:
+            stack.append(name)
+    return s + "".join(f"</{n}>" for n in reversed(stack))
+
+
+def _close_json(s: str) -> str:
+    stack, instr, esc = [], False, False
+    for ch in s:
+        if instr:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                instr = False
+        elif ch == '"':
+            instr = True
+        elif ch in "{[":
+            stack.append("}" if ch == "{" else "]")
+        elif ch in "}]" and stack:
+            stack.pop()
+    s = s + ('"' if instr else "")
+    s = re.sub(r",\s*$", "", s)
+    return s + "".join(reversed(stack))
+
+
+def extract_scene(text: str):
+    """Extrait l'objet JSON de la scène dans le texte du modèle (même coupé en cours de route)."""
+    text = _strip_fences(text)
+    i = text.find("{")
+    if i < 0:
+        raise ValueError("Aucun JSON trouvé : répondez uniquement avec l'objet JSON de la scène.")
+    raw = text[i:]
+    cands = [raw[:raw.rfind("}") + 1]] + [raw[:m.end()] for m in reversed(list(re.finditer(r"\}\s*,?", raw))[-40:])]
+    last = None
+    for c in cands:
+        for attempt in (c, _close_json(c)):
+            try:
+                v = json.loads(attempt)
+                if isinstance(v, dict) and "objects" in v:
+                    return v
+            except json.JSONDecodeError as e:
+                last = e
+    raise ValueError(f"JSON invalide ({last}). Répondez uniquement avec l'objet JSON complet de la scène.")

@@ -1,5 +1,7 @@
 """Serveur local : http://127.0.0.1:8000"""
 import json
+import mimetypes
+import re
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -8,6 +10,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from . import orchestrator, commands, attachments, api, config, router
 from .session import Session
+
+for _ext, _type in ((".svg", "image/svg+xml"), (".webm", "video/webm"), (".mp4", "video/mp4"), (".wav", "audio/wav"), (".json", "application/json")):
+    mimetypes.add_type(_type, _ext)   # Windows ne les connaît pas toujours : sans cela les images SVG ne s'affichent pas
 
 app = FastAPI(title=config.NAME)
 SESSIONS: dict[str, Session] = {}
@@ -67,6 +72,13 @@ def _prepare(s: Session, m: Msg):
     if m.mode in ("auto", "rapide", "agent"):
         s.mode = m.mode
     text = m.message.strip()
+    if not m.files:
+        sr = router.studio_request(text)
+        cmd = re.match(r"^/(image|vid[ée]o)\b\s*(.*)$", text, re.I | re.S)
+        if cmd:
+            sr = ("image" if cmd.group(1).lower() == "image" else "video", cmd.group(2).strip())
+        if sr:
+            return None, sr[1], "studio-" + sr[0]
     if text.startswith("/") and not m.files:
         out = commands.handle(s, text)
         if out is not None:
@@ -113,7 +125,10 @@ def chat(m: Msg):
     s = _sess(m.session_id)
     imm, text, mode = _prepare(s, m)
     if imm is None:
-        imm = orchestrator.run_fast(s, text) if mode == "rapide" else orchestrator.run(s, text)
+        if mode.startswith("studio-"):
+            imm = orchestrator.run_studio(s, mode[7:], text)
+        else:
+            imm = orchestrator.run_fast(s, text) if mode == "rapide" else orchestrator.run(s, text)
     return _pack(s, imm)
 
 
@@ -123,6 +138,8 @@ def chat_stream(m: Msg):
     imm, text, mode = _prepare(s, m)
     if imm is not None:
         gen = iter([dict(imm, type="done", streamed=False)])
+    elif mode.startswith("studio-"):
+        gen = orchestrator.studio_stream(s, mode[7:], text)
     elif mode == "rapide":
         gen = orchestrator.fast_stream(s, text)
     else:

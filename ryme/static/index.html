@@ -272,7 +272,7 @@ async function stream(url,body,label){
  }catch(e){if(e.name==='AbortError')note('⏹ Arrêté.');else add('a','Erreur : '+e)}
  finally{if(w)w.remove();setBusy(false);ctrl=null}
  if(bub&&bub.dataset.raw)setMd(bub,bub.dataset.raw);
- if(done){finish(done);if(done.mode&&done.reply)thread.appendChild(el('div',{className:'tag',textContent:done.mode==='rapide'?'⚡ réponse rapide':'🛠 mode agent'}))}
+ if(done){finish(done);if(done.mode&&done.reply)thread.appendChild(el('div',{className:'tag',textContent:done.mode==='rapide'?'⚡ réponse rapide':done.mode==='studio'?'🎨 Studio 2D':'🛠 mode agent'}))}
 }
 function decide(d,yes){d.remove();stream('/approve/stream',{session_id:sid,approve:yes},yes?'Action autorisée, RYME continue…':'Action refusée, RYME continue…')}
 function send(){if(ctrl){ctrl.abort();return}const q=t.value.trim();if(!q&&!attached.length)return;const files=attached;attached=[];renderChips();t.value='';
