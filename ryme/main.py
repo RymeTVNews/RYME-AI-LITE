@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from . import orchestrator, commands, attachments, api, config
+from . import orchestrator, commands, attachments, api, config, router
 from .session import Session
 
 app = FastAPI(title=config.NAME)
@@ -24,6 +24,7 @@ class Msg(BaseModel):
     files: list[FileIn] = []
     session_id: str = "default"
     auto_edits: bool | None = None
+    mode: str | None = None
 
 
 class Approve(BaseModel):
@@ -50,23 +51,27 @@ def _pack(s: Session, out: dict) -> dict:
     out["tasks"] = s.tasks
     out["auto_edits"] = s.auto_edits
     out["artifacts"] = len(s.artifacts)
+    out["mode"] = s.mode
     return out
 
 
 def _prepare(s: Session, m: Msg):
-    """Renvoie (réponse immédiate ou None, texte à donner au modèle)."""
+    """Renvoie (réponse immédiate ou None, texte à donner au modèle, mode à utiliser)."""
     if m.auto_edits is not None:
         s.auto_edits = m.auto_edits
+    if m.mode in ("auto", "rapide", "agent"):
+        s.mode = m.mode
     text = m.message.strip()
     if text.startswith("/") and not m.files:
         out = commands.handle(s, text)
         if out is not None:
             if "prompt" in out:
-                return None, out["prompt"]
-            return out, ""
+                return None, out["prompt"], "agent"
+            return out, "", ""
+    mode = router.choose(s, text, bool(m.files))
     if m.files:
         text = attachments.build_message(s, [f.model_dump() for f in m.files], text)
-    return None, text
+    return None, text, mode
 
 
 def _stream(s: Session, gen):
@@ -101,15 +106,22 @@ def health():
 @app.post("/chat")
 def chat(m: Msg):
     s = _sess(m.session_id)
-    imm, text = _prepare(s, m)
-    return _pack(s, imm if imm is not None else orchestrator.run(s, text))
+    imm, text, mode = _prepare(s, m)
+    if imm is None:
+        imm = orchestrator.run_fast(s, text) if mode == "rapide" else orchestrator.run(s, text)
+    return _pack(s, imm)
 
 
 @app.post("/chat/stream")
 def chat_stream(m: Msg):
     s = _sess(m.session_id)
-    imm, text = _prepare(s, m)
-    gen = iter([dict(imm, type="done", streamed=False)]) if imm is not None else orchestrator.run_stream(s, text)
+    imm, text, mode = _prepare(s, m)
+    if imm is not None:
+        gen = iter([dict(imm, type="done", streamed=False)])
+    elif mode == "rapide":
+        gen = orchestrator.fast_stream(s, text)
+    else:
+        gen = orchestrator.run_stream(s, text)
     return _stream(s, gen)
 
 

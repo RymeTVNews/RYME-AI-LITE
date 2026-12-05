@@ -5,6 +5,10 @@ OLLAMA_URL = os.getenv("RYME_OLLAMA_URL", "http://127.0.0.1:11434")
 LITE = os.getenv("RYME_LITE", "0") == "1"   # PC sans carte NVIDIA : petit modèle, pas d'images
 NAME = "RYME AI LITE" if LITE else "RYME AI"
 MODEL = os.getenv("RYME_MODEL", "qwen3:4b" if LITE else "qwen3:14b")
+FAST_MODEL = os.getenv("RYME_FAST_MODEL", "qwen3:1.7b" if LITE else MODEL)   # mode rapide : conversation sans outils
+FAST_NUM_CTX = int(os.getenv("RYME_FAST_NUM_CTX", "2048"))
+MAX_TOKENS = int(os.getenv("RYME_MAX_TOKENS", "800"))   # longueur maximale d'une réponse
+KEEP_ALIVE = os.getenv("RYME_KEEP_ALIVE", "30m")        # garde le modèle en mémoire (évite les rechargements lents)
 VISION_MODEL = os.getenv("RYME_VISION_MODEL", "moondream")   # optionnel : décrit les images importées
 COMFYUI_URL = os.getenv("RYME_COMFYUI_URL", "http://127.0.0.1:8188")
 CHECKPOINT = os.getenv("RYME_CHECKPOINT", "sd_xl_base_1.0.safetensors")
@@ -20,12 +24,23 @@ IMAGES_DIR = WORKSPACE / "images"
 IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 
 
+STYLE = ("Réponds TOUJOURS en français, même si on te parle dans une autre langue (sauf demande explicite). "
+         "Sois direct et court : 1 à 3 phrases, sans introduction, sans conclusion, sans répéter la question. "
+         "Ne fais pas plus long que si on te le demande.")
+
+
+def fast_prompt() -> str:
+    return (f"Tu es {NAME}. {STYLE} "
+            "Si la demande exige de lire ou modifier des fichiers, de chercher sur le web ou de lancer une commande, "
+            "réponds seulement : « Passez en mode Agent (liste Mode, en haut de la page). »")
+
+
 def system_prompt(root: Path) -> str:
     tools = ("lire, chercher, créer et modifier des fichiers, lancer des commandes et du Python, "
              "chercher sur le web, lire une page web, tenir une liste de tâches"
              + ("" if LITE else ", générer des images"))
     p = (f"Tu es {NAME}, un assistant IA local et autonome, proche de Claude Code.\n"
-         "Tu réponds dans la langue de l'utilisateur, de façon claire et courte.\n"
+         + STYLE + "\n"
          f"Dossier de travail : {root}\n"
          f"Tu peux : {tools}.\n"
          "Règles : lis un fichier avant de le modifier ; pour une petite modification utilise edit_file ; "

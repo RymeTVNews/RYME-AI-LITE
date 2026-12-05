@@ -13,7 +13,7 @@ Pas de génération d'images dans cette version (il faut une carte NVIDIA).
 irm https://raw.githubusercontent.com/RymeTVNews/RYME-AI-LITE/main/install-online.ps1 | iex
 ```
 
-L'installation télécharge environ 3 Go (Python, Ollama, le modèle `qwen3:4b`) dans `C:\Users\<vous>\RYME_AI_LITE`.
+L'installation télécharge environ 4,5 Go (Python, Ollama, le modèle `qwen3:4b` et le petit modèle rapide `qwen3:1.7b`) dans `C:\Users\<vous>\RYME_AI_LITE`.
 Quand elle est finie, un raccourci **RYME AI LITE** apparaît sur le bureau.
 
 ## Autre méthode (sans PowerShell)
@@ -25,6 +25,15 @@ Quand elle est finie, un raccourci **RYME AI LITE** apparaît sur le bureau.
 
 Double-cliquez sur le raccourci **RYME AI LITE** : le navigateur s'ouvre sur http://127.0.0.1:8000.
 Le premier message est lent (chargement du modèle). Pour arrêter, fermez la fenêtre noire du serveur.
+
+## Modes : rapide ou agent
+- **Auto** (par défaut) : discussion → mode rapide ; dès que la demande parle de fichiers, du web, de commandes ou de code → mode agent.
+- **⚡ Rapide** : petit modèle `qwen3:1.7b`, sans outils, contexte court. Réponses en quelques secondes.
+- **🛠 Agent** : modèle principal avec tous les outils (plus lent).
+- Choix dans la liste « Mode » en haut de la page, ou avec `/rapide`, `/agent`, `/auto`.
+- Si `qwen3:1.7b` n'est pas installé : `ollama pull qwen3:1.7b` (sinon RYME utilise le modèle principal).
+- RYME répond toujours en français, en 1 à 3 phrases. Réglages : `RYME_FAST_MODEL`, `RYME_MAX_TOKENS`, `RYME_KEEP_ALIVE`.
+- Interface claire (fond blanc), réponses mises en forme (titres, listes, tableaux, code avec bouton « Copier »).
 
 ## Importer des fichiers (tous types)
 

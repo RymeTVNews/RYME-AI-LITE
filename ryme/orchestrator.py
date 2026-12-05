@@ -1,6 +1,7 @@
 """Boucle d'agent : le modèle réfléchit (réponse affichée mot par mot), appelle des outils (avec autorisation), puis répond."""
 import json
 import re
+import time
 import httpx
 from . import config, tools
 
@@ -48,12 +49,13 @@ class _ThinkFilter:
         return r
 
 
-def _payload(messages: list, with_tools: bool, stream: bool) -> dict:
-    p = {"model": config.MODEL, "messages": messages, "stream": stream,
-         "options": {"num_ctx": config.NUM_CTX}}
+def _payload(messages: list, with_tools: bool, stream: bool, model: str = None, num_ctx: int = None) -> dict:
+    model = model or config.MODEL
+    p = {"model": model, "messages": messages, "stream": stream, "keep_alive": config.KEEP_ALIVE,
+         "options": {"num_ctx": num_ctx or config.NUM_CTX, "num_predict": config.MAX_TOKENS}}
     if with_tools:
         p["tools"] = tools.active_schemas()
-    if config.MODEL.startswith("qwen3"):
+    if model.startswith("qwen3"):
         p["think"] = config.THINK
     return p
 
@@ -64,10 +66,11 @@ def _chat(messages: list, with_tools: bool = True) -> dict:
     return r.json()["message"]
 
 
-def _chat_stream(messages: list):
+def _chat_stream(messages: list, model: str = None, with_tools: bool = True, num_ctx: int = None):
     """Produit ("token", texte) au fil de l'eau, puis ("message", message_complet)."""
     filt, parts, calls = _ThinkFilter(), [], []
-    with httpx.stream("POST", f"{config.OLLAMA_URL}/api/chat", json=_payload(messages, True, True), timeout=900) as r:
+    payload = _payload(messages, with_tools, True, model, num_ctx)
+    with httpx.stream("POST", f"{config.OLLAMA_URL}/api/chat", json=payload, timeout=900) as r:
         if r.status_code >= 400:
             r.read()
             r.raise_for_status()
@@ -137,8 +140,8 @@ def _exec_calls(s, calls, approved: bool, images: list):
         s.history.append({"role": "tool", "tool_name": name, "content": result})
 
 
-def _done(reply, images, streamed=False, pending=None) -> dict:
-    d = {"type": "done", "reply": reply, "images": images, "streamed": streamed}
+def _done(reply, images, streamed=False, pending=None, mode="agent") -> dict:
+    d = {"type": "done", "reply": reply, "images": images, "streamed": streamed, "mode": mode}
     if pending:
         d["pending"] = pending
     return d
@@ -183,6 +186,54 @@ def _loop_gen(s, images: list):
     yield _done("Limite d'étapes atteinte sans réponse finale. Reformulez ou découpez la demande.", images)
 
 
+_FAST = {"t": 0.0, "ok": False}
+
+
+def _fast_model() -> str:
+    """Modèle du mode rapide s'il est installé (vérifié au plus une fois par minute), sinon le modèle principal."""
+    if config.FAST_MODEL == config.MODEL:
+        return config.MODEL
+    if time.time() - _FAST["t"] > 60:
+        try:
+            names = {m.get("name", "") for m in httpx.get(f"{config.OLLAMA_URL}/api/tags", timeout=5).json().get("models", [])}
+            _FAST["ok"] = config.FAST_MODEL in names or config.FAST_MODEL + ":latest" in names
+        except Exception:
+            _FAST["ok"] = False
+        _FAST["t"] = time.time()
+    return config.FAST_MODEL if _FAST["ok"] else config.MODEL
+
+
+def fast_stream(s, user_message: str):
+    """Conversation rapide : pas d'outils, petit modèle, contexte court."""
+    model = _fast_model()
+    if model != config.FAST_MODEL and not s.fast_note:
+        s.fast_note = True
+        yield {"type": "note", "text": f"Petit modèle rapide non installé : j'utilise le modèle principal (plus lent). Pour l'installer : ollama pull {config.FAST_MODEL}"}
+    s.history.append({"role": "user", "content": user_message})
+    recent = [{"role": m["role"], "content": m["content"][:1200]} for m in s.history[1:]
+              if m["role"] in ("user", "assistant") and m.get("content") and not m.get("tool_calls")][-7:]
+    while recent and recent[0]["role"] != "user":
+        recent.pop(0)
+    msgs = [{"role": "system", "content": config.fast_prompt()}] + recent
+    try:
+        emitted, msg = False, None
+        for kind, val in _chat_stream(msgs, model=model, with_tools=False, num_ctx=config.FAST_NUM_CTX):
+            if kind == "token":
+                emitted = True
+                yield {"type": "token", "text": val}
+            else:
+                msg = val
+        reply = _THINK.sub("", msg.get("content", "") or "").strip()
+        s.history.append({"role": "assistant", "content": reply})
+        yield _done(reply, [], emitted, mode="rapide")
+    except httpx.ConnectError:
+        yield _done("Ollama ne répond pas. Relancez RYME AI avec LANCER_RYME_AI.bat.", [], mode="rapide")
+    except httpx.HTTPStatusError as e:
+        yield _done(f"Ollama a renvoyé une erreur : {e.response.text[:300]}", [], mode="rapide")
+    except OllamaError as e:
+        yield _done(f"Ollama a renvoyé une erreur : {e}", [], mode="rapide")
+
+
 def _repair(s):
     """Après une interruption (bouton Arrêter) : referme proprement un appel d'outil resté sans réponse."""
     h = s.history
@@ -221,6 +272,10 @@ def _last(gen) -> dict:
 
 def run(s, user_message: str) -> dict:
     return _last(run_stream(s, user_message))
+
+
+def run_fast(s, user_message: str) -> dict:
+    return _last(fast_stream(s, user_message))
 
 
 def resume(s, approve: bool) -> dict:

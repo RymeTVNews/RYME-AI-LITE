@@ -73,6 +73,11 @@ Say ("Demarrage d'Ollama et telechargement du modele de texte (environ " + $size
 if ($LASTEXITCODE -ne 0) { Start-Process $ollama -ArgumentList "serve" -WindowStyle Hidden; Start-Sleep -Seconds 6 }
 & $ollama pull $model
 if ($LASTEXITCODE -ne 0) { Fail "Le telechargement du modele a echoue. Relancez le script : il reprendra ou il s'est arrete." }
+if ($Lite) {
+    Say "Telechargement du petit modele rapide (environ 1,4 Go)"
+    & $ollama pull qwen3:1.7b
+    if ($LASTEXITCODE -ne 0) { Write-Host "(modele rapide non installe : RYME utilisera le modele principal)" -ForegroundColor Yellow }
+}
 
 # 5. ComfyUI (images) - ignore en mode Lite
 if (-not $Lite) {

@@ -16,6 +16,13 @@ UTILISATION
 - Le navigateur s'ouvre sur http://127.0.0.1:8000. Le premier message est lent (chargement du modele).
 - Pour arreter : fermez la fenetre noire "RYME AI (serveur)" et la fenetre ComfyUI reduite dans la barre des taches.
 
+MODES (liste "Mode" en haut de la page)
+- Auto : discussion rapide, et outils (fichiers, web, commandes) seulement quand il le faut.
+- Rapide : petit modele, reponses en quelques secondes, sans outils.
+- Agent : tous les outils, plus lent.
+- Commandes : /rapide, /agent, /auto. RYME repond en francais, de facon courte.
+- Si le petit modele manque : ouvrez cmd et tapez  ollama pull qwen3:1.7b
+
 CE QUE RYME AI SAIT FAIRE
 - Discuter, expliquer, ecrire, corriger du code.
 - Chercher sur le web et lire une page web.

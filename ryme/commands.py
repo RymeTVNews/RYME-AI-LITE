@@ -7,6 +7,7 @@ AIDE = """Commandes disponibles :
 /dossier : affiche le dossier de travail ; /dossier C:\\chemin\\vers\\projet le change
 /init : crée un fichier RYME.md (instructions du projet) dans le dossier de travail
 /mode auto | demander : modifier les fichiers sans demander, ou demander avant (par défaut)
+/rapide : conversation rapide (petit modèle, sans outils) ; /agent : toujours avec les outils ; /auto : choix automatique (par défaut)
 /taches : affiche la liste des tâches en cours
 /compact : résume la conversation pour libérer de la mémoire
 /nouveau : efface la conversation
@@ -50,6 +51,11 @@ def handle(s, text: str):
         if arg.lower() in ("auto", "demander"):
             s.auto_edits = arg.lower() == "auto"
         return {"reply": "Mode : " + ("modifications de fichiers automatiques" if s.auto_edits else "demander avant de modifier")}
+    if cmd in ("/rapide", "/agent", "/auto"):
+        s.mode = cmd[1:]
+        return {"reply": {"rapide": "Mode rapide : réponses courtes et rapides, sans outils.",
+                          "agent": "Mode agent : tous les outils sont disponibles (plus lent).",
+                          "auto": "Mode automatique : rapide pour discuter, agent dès qu'il faut des fichiers, le web ou des commandes."}[s.mode]}
     if cmd == "/taches":
         return {"reply": s.tasks or "Aucune tâche en cours."}
     if cmd == "/compact":
