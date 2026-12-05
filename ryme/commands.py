@@ -7,6 +7,7 @@ AIDE = """Commandes disponibles :
 /dossier : affiche le dossier de travail ; /dossier C:\\chemin\\vers\\projet le change
 /init : crée un fichier RYME.md (instructions du projet) dans le dossier de travail
 /mode auto | demander : modifier les fichiers sans demander, ou demander avant (par défaut)
+/web on|off : recherche web automatique avant chaque réponse (activée par défaut)
 /rapide : conversation rapide (petit modèle, sans outils) ; /agent : toujours avec les outils ; /auto : choix automatique (par défaut)
 /taches : affiche la liste des tâches en cours
 /compact : résume la conversation pour libérer de la mémoire
@@ -51,6 +52,10 @@ def handle(s, text: str):
         if arg.lower() in ("auto", "demander"):
             s.auto_edits = arg.lower() == "auto"
         return {"reply": "Mode : " + ("modifications de fichiers automatiques" if s.auto_edits else "demander avant de modifier")}
+    if cmd == "/web":
+        a = arg.lower()
+        s.web = (a == "on") if a in ("on", "off") else (not s.web)
+        return {"reply": "Recherche web automatique : " + ("activée." if s.web else "désactivée.")}
     if cmd in ("/rapide", "/agent", "/auto"):
         s.mode = cmd[1:]
         return {"reply": {"rapide": "Mode rapide : réponses courtes et rapides, sans outils.",

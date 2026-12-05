@@ -8,6 +8,9 @@ MODEL = os.getenv("RYME_MODEL", "qwen3:4b" if LITE else "qwen3:14b")
 FAST_MODEL = os.getenv("RYME_FAST_MODEL", "qwen3:1.7b" if LITE else MODEL)   # mode rapide : conversation sans outils
 FAST_NUM_CTX = int(os.getenv("RYME_FAST_NUM_CTX", "2048"))
 MAX_TOKENS = int(os.getenv("RYME_MAX_TOKENS", "800"))   # longueur maximale d'une réponse
+AUTO_SEARCH = os.getenv("RYME_AUTO_SEARCH", "1") != "0"   # recherche web avant chaque réponse
+SEARCH_RESULTS = int(os.getenv("RYME_SEARCH_RESULTS", "4"))
+SEARCH_TIMEOUT = int(os.getenv("RYME_SEARCH_TIMEOUT", "8"))
 KEEP_ALIVE = os.getenv("RYME_KEEP_ALIVE", "30m")        # garde le modèle en mémoire (évite les rechargements lents)
 VISION_MODEL = os.getenv("RYME_VISION_MODEL", "moondream")   # optionnel : décrit les images importées
 COMFYUI_URL = os.getenv("RYME_COMFYUI_URL", "http://127.0.0.1:8188")
@@ -26,7 +29,9 @@ IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 
 STYLE = ("Réponds TOUJOURS en français, même si on te parle dans une autre langue (sauf demande explicite). "
          "Sois direct et court : 1 à 3 phrases, sans introduction, sans conclusion, sans répéter la question. "
-         "Ne fais pas plus long que si on te le demande.")
+         "Ne fais pas plus long que si on te le demande. "
+         "Pour les faits, l'actualité, les prix ou tout ce qui peut avoir changé, appuie-toi sur les résultats de recherche web fournis avec la question, "
+         "et sur l'outil web_search si nécessaire ; n'invente jamais.")
 
 
 def fast_prompt() -> str:

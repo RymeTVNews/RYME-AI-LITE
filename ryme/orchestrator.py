@@ -3,7 +3,7 @@ import json
 import re
 import time
 import httpx
-from . import config, tools
+from . import research, config, tools
 
 _THINK = re.compile(r"<think>.*?</think>", re.S)
 
@@ -210,8 +210,17 @@ def fast_stream(s, user_message: str):
         s.fast_note = True
         yield {"type": "note", "text": f"Petit modèle rapide non installé : j'utilise le modèle principal (plus lent). Pour l'installer : ollama pull {config.FAST_MODEL}"}
     s.history.append({"role": "user", "content": user_message})
-    recent = [{"role": m["role"], "content": m["content"][:1200]} for m in s.history[1:]
-              if m["role"] in ("user", "assistant") and m.get("content") and not m.get("tool_calls")][-7:]
+    enriched = user_message
+    if getattr(s, "web", True):
+        q = research.should_search(user_message) and re.sub(r"\s+", " ", user_message).strip()
+        if q:
+            yield {"type": "tool", "name": "recherche web", "text": q[:100]}
+        enriched, _q, err = research.enrich(user_message)
+        if err:
+            yield {"type": "note", "text": f"Recherche web impossible ({err[:80]}) : réponse sans internet."}
+    recent = [{"role": m["role"], "content": m["content"][:1200]} for m in s.history[1:-1]
+              if m["role"] in ("user", "assistant") and m.get("content") and not m.get("tool_calls")][-6:]
+    recent.append({"role": "user", "content": enriched[:4000]})
     while recent and recent[0]["role"] != "user":
         recent.pop(0)
     msgs = [{"role": "system", "content": config.fast_prompt()}] + recent
@@ -249,6 +258,13 @@ def run_stream(s, user_message: str):
                               "content": "Annulé : l'utilisateur a envoyé un autre message."})
         s.pending = None
     _repair(s)
+    if getattr(s, "web", True):
+        q = research.should_search(user_message) and re.sub(r"\s+", " ", user_message).strip()
+        if q:
+            yield {"type": "tool", "name": "recherche web", "text": q[:100]}
+        user_message, _q, err = research.enrich(user_message)
+        if err:
+            yield {"type": "note", "text": f"Recherche web impossible ({err[:80]}) : réponse sans internet."}
     s.history.append({"role": "user", "content": user_message})
     yield from _loop_gen(s, [])
 

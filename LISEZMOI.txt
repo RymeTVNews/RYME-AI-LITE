@@ -20,6 +20,7 @@ MODES (liste "Mode" en haut de la page)
 - Auto : discussion rapide, et outils (fichiers, web, commandes) seulement quand il le faut.
 - Rapide : petit modele, reponses en quelques secondes, sans outils.
 - Agent : tous les outils, plus lent.
+- Recherche web automatique : avant de repondre, RYME cherche sur internet et cite ses sources (case "Recherche web", ou /web on / /web off).
 - Commandes : /rapide, /agent, /auto. RYME repond en francais, de facon courte.
 - Si le petit modele manque : ouvrez cmd et tapez  ollama pull qwen3:1.7b
 

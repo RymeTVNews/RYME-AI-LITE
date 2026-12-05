@@ -97,6 +97,7 @@ button:disabled{opacity:.5;cursor:wait}
 <div id="main">
 <header><h1 id="name">RYME AI</h1><span class="sp"></span>
 <label>Mode <select id="mode" title="Auto : rapide pour discuter, agent dès qu'il faut des fichiers, le web ou des commandes"><option value="auto">Auto</option><option value="rapide">⚡ Rapide</option><option value="agent">🛠 Agent</option></select></label>
+<label title="RYME cherche sur internet avant de répondre aux questions"><input type="checkbox" id="web" checked> Recherche web</label>
 <label title="Sinon, RYME demande votre accord avant d'écrire ou de modifier un fichier"><input type="checkbox" id="auto"> Modifier mes fichiers sans demander</label>
 <button id="reset">Nouvelle conversation</button></header>
 <div id="root"></div><div id="tasks"></div>
@@ -150,7 +151,7 @@ const fi=$('file');$('clip').onclick=()=>fi.click();fi.onchange=()=>{addFiles(fi
 document.addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});document.addEventListener('dragleave',()=>document.body.classList.remove('drag'));
 document.addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');addFiles(e.dataTransfer.files)});
 function status(j){if(j.root){curRoot=j.root;$('root').textContent='Dossier de travail : '+j.root}const k=$('tasks');k.style.display=j.tasks?'block':'none';k.textContent=j.tasks?('Tâches :\n'+j.tasks):'';
-if(typeof j.auto_edits==='boolean')$('auto').checked=j.auto_edits;if(j.mode&&['auto','rapide','agent'].includes(j.mode))$('mode').value=j.mode;if(typeof j.artifacts==='number')$('artcount').textContent=j.artifacts?('('+j.artifacts+')'):''}
+if(typeof j.auto_edits==='boolean')$('auto').checked=j.auto_edits;if(typeof j.web==='boolean')$('web').checked=j.web;if(j.mode&&['auto','rapide','agent'].includes(j.mode))$('mode').value=j.mode;if(typeof j.artifacts==='number')$('artcount').textContent=j.artifacts?('('+j.artifacts+')'):''}
 function card(items){const d=el('div',{className:'m a card'},[el('h3',{textContent:'RYME demande votre autorisation'})]);
 items.forEach(it=>{d.appendChild(el('div',{className:'t',textContent:(it.ask?'⚠ ':'')+it.tool}));d.appendChild(el('pre',{textContent:it.text}))});
 d.appendChild(el('button',{className:'ok',textContent:'Autoriser',onclick:()=>decide(d,true)}));d.appendChild(el('button',{className:'no',textContent:'Refuser',onclick:()=>decide(d,false)}));thread.appendChild(d);log.scrollTop=log.scrollHeight}
@@ -177,7 +178,7 @@ async function stream(url,body,label){
 function decide(d,yes){d.remove();stream('/approve/stream',{session_id:sid,approve:yes},yes?'Action autorisée, RYME continue…':'Action refusée, RYME continue…')}
 function send(){if(ctrl){ctrl.abort();return}const q=t.value.trim();if(!q&&!attached.length)return;const files=attached;attached=[];renderChips();t.value='';
  add('u',(files.length?'📎 '+files.map(f=>f.name).join(', ')+'\n':'')+q);
- stream('/chat/stream',{message:q,files:files,session_id:sid,auto_edits:$('auto').checked,mode:$('mode').value},'RYME réfléchit…')}
+ stream('/chat/stream',{message:q,files:files,session_id:sid,auto_edits:$('auto').checked,mode:$('mode').value,web:$('web').checked},'RYME réfléchit…')}
 $('f').addEventListener('submit',e=>{e.preventDefault();send()});
 t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!ctrl)send()}});
 function newChat(msg){return jpost('/reset',{session_id:sid}).then(()=>{sid=Math.random().toString(36).slice(2);thread.innerHTML='';add('a',msg||'Nouvelle conversation démarrée.')})}

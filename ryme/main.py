@@ -25,6 +25,7 @@ class Msg(BaseModel):
     session_id: str = "default"
     auto_edits: bool | None = None
     mode: str | None = None
+    web: bool | None = None
 
 
 class Approve(BaseModel):
@@ -52,6 +53,7 @@ def _pack(s: Session, out: dict) -> dict:
     out["auto_edits"] = s.auto_edits
     out["artifacts"] = len(s.artifacts)
     out["mode"] = s.mode
+    out["web"] = s.web
     return out
 
 
@@ -59,6 +61,8 @@ def _prepare(s: Session, m: Msg):
     """Renvoie (réponse immédiate ou None, texte à donner au modèle, mode à utiliser)."""
     if m.auto_edits is not None:
         s.auto_edits = m.auto_edits
+    if m.web is not None:
+        s.web = m.web
     if m.mode in ("auto", "rapide", "agent"):
         s.mode = m.mode
     text = m.message.strip()

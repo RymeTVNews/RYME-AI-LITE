@@ -32,6 +32,7 @@ Le premier message est lent (chargement du modèle). Pour arrêter, fermez la fe
 - **🛠 Agent** : modèle principal avec tous les outils (plus lent).
 - Choix dans la liste « Mode » en haut de la page, ou avec `/rapide`, `/agent`, `/auto`.
 - Si `qwen3:1.7b` n'est pas installé : `ollama pull qwen3:1.7b` (sinon RYME utilise le modèle principal).
+- **Recherche web automatique** : avant de répondre à une question, RYME cherche sur internet (DuckDuckGo, sans clé) et s'appuie sur les résultats en citant ses sources. Case « Recherche web » en haut de la page, ou `/web on` / `/web off`. Réglages : `RYME_AUTO_SEARCH=0`, `RYME_SEARCH_RESULTS`. Pas de recherche pour les salutations ni pour les demandes sur vos fichiers.
 - RYME répond toujours en français, en 1 à 3 phrases. Réglages : `RYME_FAST_MODEL`, `RYME_MAX_TOKENS`, `RYME_KEEP_ALIVE`.
 - Interface claire (fond blanc), réponses mises en forme (titres, listes, tableaux, code avec bouton « Copier »).
 
