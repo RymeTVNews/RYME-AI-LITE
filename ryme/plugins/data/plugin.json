@@ -1,0 +1,30 @@
+{
+  "name": "Données",
+  "description": "Analyse, transformation et création de données",
+  "commands": [
+    {
+      "name": "analyser",
+      "description": "Analyser un fichier de données (CSV, JSON, Excel)",
+      "default": "le fichier tableau.csv",
+      "prompt": "Analyse les données du fichier : {args}. Lis d'abord le fichier avec read_file (ou find_files pour le localiser). Décris la structure, compte les lignes, donne les statistiques principales (moyennes, sommes, valeurs uniques) et résume les tendances en 6 lignes maximum."
+    },
+    {
+      "name": "transformer",
+      "description": "Transformer des données d'un format à un autre",
+      "default": "le fichier tableau.csv au format JSON",
+      "prompt": "Transforme {args}. Lis d'abord le fichier source avec read_file, puis utilise write_file pour créer le fichier transformé. Explique en 2 lignes ce que tu as fait."
+    },
+    {
+      "name": "graphique",
+      "description": "Créer une visualisation de données",
+      "default": "un graphique à barres des ventes mensuelles",
+      "prompt": "Crée {args}. Si tu disposes de données, lis le fichier avec read_file. Crée un fichier HTML autonome (avec du JavaScript ou une librairie CDN) qui affiche le graphique. Enregistre-le avec write_file (nom commençant par graphique)."
+    },
+    {
+      "name": "stats",
+      "description": "Calculer des statistiques sur des données",
+      "default": "les données du fichier tableau.csv",
+      "prompt": "Calcule des statistiques sur : {args}. Lis le fichier avec read_file, puis utilise run_python pour effectuer les calculs (moyennes, écarts-types, min, max, médianes). Résume les résultats en 6 lignes maximum."
+    }
+  ]
+}

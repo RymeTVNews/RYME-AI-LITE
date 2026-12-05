@@ -86,6 +86,25 @@ button:disabled{opacity:.5;cursor:wait}
 <details><summary>🔌 Plug-ins</summary><div class="items" id="plug">
 <button data-act="plugins-info">Gérer les plug-ins…</button>
 </div></details>
+<details open><summary>🧪 Agents</summary><div class="items">
+<button data-act="plugin" data-cmd="rechercher">🔍 Recherche web</button>
+<button data-act="plugin" data-cmd="actualites">📰 Actualités</button>
+<button data-act="plugin" data-cmd="analyser">📊 Analyser des données</button>
+<button data-act="plugin" data-cmd="transformer">🔄 Transformer des données</button>
+<button data-act="plugin" data-cmd="resumer">📝 Résumer un texte</button>
+<button data-act="plugin" data-cmd="traduire">🌐 Traduire</button>
+<button data-act="plugin" data-cmd="ameliorer">✨ Améliorer un texte</button>
+<button data-act="plugin" data-cmd="tests">🧪 Écrire des tests</button>
+<button data-act="plugin" data-cmd="corriger">🐛 Corriger une erreur</button>
+<button data-act="plugin" data-cmd="bilan">📈 Bilan du projet</button>
+<button data-act="plugin" data-cmd="commit">💾 Message de commit</button>
+</div></details>
+<details><summary>⚙️ Outils</summary><div class="items">
+<button data-act="calculator">🧮 Calculatrice</button>
+<button data-act="stats">📊 Statistiques projet</button>
+<button data-act="git">📋 État Git</button>
+<button data-act="models">🧠 Modèles Ollama</button>
+</div></details>
 </nav>
 <div id="main">
 <header><h1 id="name">RYME AI</h1><span class="sp"></span>
@@ -198,7 +217,15 @@ const ACTS={
   j.plugins.forEach(p=>w.appendChild(el('div',{style:'margin-bottom:10px'},[el('b',{textContent:p.name+' ('+p.source+')'}),el('div',{textContent:p.description,style:'color:#8a90a6'}),el('div',{textContent:p.commands.map(c=>'/'+c.name+' : '+c.description).join('\n'),style:'white-space:pre-wrap'})])));
   w.appendChild(el('p',{textContent:'Pour ajouter vos plug-ins : un dossier contenant un fichier plugin.json, rangé dans '+j.dir+'. Un plug-in ne contient que des modèles de demandes : il ne peut pas exécuter de code.'}));
   w.appendChild(el('div',{className:'act'},[el('button',{textContent:'Créer un plug-in d’exemple',onclick:async()=>{const r=await jpost('/api/newplugin');note(r.message);loadPlugins();ACTS['plugins-info']()}})]));drawer('Plug-ins',w)}catch(e){drawer('Plug-ins',err(e))}},
- 'plugin':x=>{t.value='/'+x.dataset.cmd+' ';t.focus()}
+ 'plugin':x=>{t.value='/'+x.dataset.cmd+' ';t.focus()},
+ 'calculator':()=>{const inp=el('input',{type:'text',placeholder:'Ex : sqrt(2) + 3*4^2',value:'sqrt(2) + 3*4'}),out=el('div');
+   inp.addEventListener('keydown',async e=>{if(e.key!=='Enter')return;out.textContent='Calcul…';try{const j=await jpost('/api/calculate',{expression:inp.value});out.textContent=j.result}catch(x){out.textContent='⚠ '+x.message}})});
+   drawer('🧮 Calculatrice',el('p',{textContent:'Saisissez une expression mathématique puis Entrée. Fonctions : sqrt, sin, cos, log, exp, pow…'}),inp,out);inp.focus()},
+ 'stats':async()=>{try{const j=await jpost('/api/stats',{session_id:sid});drawer('📊 Statistiques projet',el('pre',{textContent:j.result}))}catch(e){drawer('Statistiques',err(e))}},
+ 'git':()=>{const inp=el('input',{type:'text',placeholder:'status --short  (ou diff, log, show…)',value:'status --short'}),out=el('div');
+   inp.addEventListener('keydown',async e=>{if(e.key!=='Enter')return;out.textContent='Exécution…';try{out.innerHTML='';out.appendChild(el('pre',{textContent:(await jpost('/api/git',{session_id:sid,args:inp.value})).result}))}catch(x){out.textContent='⚠ '+x.message}})});
+   drawer('📋 État Git',el('p',{textContent:'Commande Git en lecture seule. Essayez : status --short, diff --stat, log --oneline -10'}),inp,out);inp.focus()},
+ 'models':async()=>{try{const j=await jget('/api/models');drawer('🧠 Modèles Ollama',el('pre',{textContent:j.result}))}catch(e){drawer('Modèles',err(e))}}
 };
 $('side').addEventListener('click',e=>{const bt=e.target.closest('button[data-act]');if(bt&&ACTS[bt.dataset.act])ACTS[bt.dataset.act](bt)});
 async function loadPlugins(){try{const j=await jget('/api/plugins');const box=$('plug');box.innerHTML='';

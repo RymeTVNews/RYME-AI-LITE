@@ -12,7 +12,13 @@ AIDE = """Commandes disponibles :
 /compact : résume la conversation pour libérer de la mémoire
 /nouveau : efface la conversation
 
-{plugins}
+Agents (menu 🧪 dans l'interface) : recherche web, analyse de données, résumé, traduction, tests,
+correction, bilan, message de commit, calcul.
+Outils (menu ⚙️ dans l'interface) : calculatrice, statistiques du projet, état Git, modèles Ollama.
+
+Outils du modèle : lire/chercher/créer/modifier des fichiers, déplacer/copier/supprimer,
+créer des dossiers, Git en lecture seule, calculs mathématiques, statistiques du projet,
+recherche web, planification de tâches.
 
 Autorisations : écrire ou modifier un fichier demande votre accord (sauf /mode auto) ; lancer une commande ou du Python demande toujours votre accord.
 RYME répond en français, de façon directe et courte. Les réponses s'affichent mot par mot."""

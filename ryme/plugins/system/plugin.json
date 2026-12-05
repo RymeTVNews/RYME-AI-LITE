@@ -1,0 +1,36 @@
+{
+  "name": "Système",
+  "description": "Outils système, Git et modèles Ollama",
+  "commands": [
+    {
+      "name": "statistiques",
+      "description": "Statistiques du projet (fichiers, lignes, tailles)",
+      "default": "",
+      "prompt": "Affiche les statistiques du projet : utilise project_stats. Résume les résultats en 4 lignes maximum."
+    },
+    {
+      "name": "git",
+      "description": "État Git du projet",
+      "default": "",
+      "prompt": "Affiche l'état du dépôt Git : utilise run_git avec « status --short » puis « diff --stat ». Résume ce qui a changé en 4 lignes maximum."
+    },
+    {
+      "name": "modeles",
+      "description": "Lister les modèles Ollama disponibles",
+      "default": "",
+      "prompt": "Liste les modèles installés dans Ollama avec list_ollama_models. Précise si le modèle principal est disponible."
+    },
+    {
+      "name": "calculer",
+      "description": "Calculer une expression mathématique",
+      "default": "sqrt(144) + 2^10",
+      "prompt": "Calcule l'expression suivante avec calculate : {args}"
+    },
+    {
+      "name": "nouveau-dossier",
+      "description": "Créer un nouveau dossier dans le projet",
+      "default": "nouveau_dossier",
+      "prompt": "Crée un nouveau dossier nommé : {args}. Utilise create_dir."
+    }
+  ]
+}

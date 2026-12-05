@@ -194,6 +194,219 @@ def generate_image(s, prompt):
     return comfy.generate(prompt)
 
 
+def list_dir(s, path="."):
+    """Liste détaillée d'un dossier : nom, type, taille."""
+    p = _safe(s, path)
+    if not p.exists():
+        return "Introuvable."
+    if not p.is_dir():
+        return "Ce n'est pas un dossier."
+    root = s.root.resolve()
+    rows = []
+    for x in sorted(p.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower())):
+        if x.name in SKIP_DIRS:
+            continue
+        rel = os.path.relpath(x, root).replace("\\", "/")
+        if x.is_dir():
+            rows.append(f"📁 {rel}/")
+        else:
+            rows.append(f"📄 {rel}  ({x.stat().st_size} octets)")
+    return "\n".join(rows) or "(vide)"
+
+
+def get_file_info(s, path):
+    p = _safe(s, path)
+    if not p.exists():
+        return "Introuvable."
+    root = s.root.resolve()
+    rel = os.path.relpath(p, root).replace("\\", "/")
+    st = p.stat()
+    ext = p.suffix.lower()
+    if p.is_dir():
+        nfiles = sum(1 for _ in _walk(p))
+        return f"Dossier : {rel}\nTaille totale : {sum(os.path.getsize(f) for f in _walk(p))} octets\nFichiers : {nfiles}"
+    kind = "texte" if _is_text(p) else "binaire"
+    if ext in (".py",):
+        kind += " (Python)"
+    elif ext in (".md", ".txt"):
+        kind += " (texte)"
+    elif ext in (".html", ".htm"):
+        kind += " (HTML)"
+    elif ext in (".json",):
+        kind += " (JSON)"
+    elif ext in (".csv",):
+        kind += " (CSV)"
+    return (f"Fichier : {rel}\nType : {kind}\nExtension : {ext or '(aucune)'}\n"
+            f"Taille : {st.st_size} octets\nModifié : {st.st_mtime}")
+
+
+def move_file(s, from_path, to_path):
+    src_p = _safe(s, from_path)
+    dst_p = _safe(s, to_path)
+    if not src_p.is_file():
+        return "Fichier source introuvable."
+    if dst_p.exists():
+        return "La destination existe déjà."
+    src_p.rename(dst_p)
+    _track(s, dst_p, "déplacé")
+    rel = os.path.relpath(src_p, s.root.resolve()).replace("\\", "/")
+    rel2 = os.path.relpath(dst_p, s.root.resolve()).replace("\\", "/")
+    return f"Déplacé : {rel} → {rel2}"
+
+
+def copy_file(s, from_path, to_path):
+    import shutil
+    src_p = _safe(s, from_path)
+    dst_p = _safe(s, to_path)
+    if not src_p.is_file():
+        return "Fichier source introuvable."
+    if dst_p.exists():
+        return "La destination existe déjà."
+    shutil.copy2(src_p, dst_p)
+    _track(s, dst_p, "copié")
+    rel2 = os.path.relpath(dst_p, s.root.resolve()).replace("\\", "/")
+    return f"Copié dans : {rel2}"
+
+
+def delete_file(s, path):
+    p = _safe(s, path)
+    if not p.exists():
+        return "Fichier introuvable."
+    if p.is_dir():
+        return "Utilisez run_command pour supprimer un dossier (rimraf / rmdir)."
+    p.unlink()
+    _track(s, p, "supprimé")
+    rel = os.path.relpath(p, s.root.resolve()).replace("\\", "/")
+    return f"Supprimé : {rel}"
+
+
+def create_dir(s, path):
+    p = _safe(s, path)
+    if p.exists():
+        return "Ce dossier existe déjà."
+    p.mkdir(parents=True, exist_ok=True)
+    rel = os.path.relpath(p, s.root.resolve()).replace("\\", "/")
+    return f"Dossier créé : {rel}"
+
+
+def append_file(s, path, content):
+    p = _safe(s, path)
+    existed = p.exists()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with open(p, "a", encoding="utf-8") as f:
+        f.write(content)
+    _track(s, p, "modifié" if existed else "créé")
+    return f"Ajouté {len(content)} caractères à {path}."
+
+
+_GIT_READONLY = {"status", "diff", "log", "show", "branch", "ls-files", "ls-tree",
+                 "stash", "tag", "remote", "config", "shortlog", "reflog", "blame"}
+
+
+def run_git(s, args):
+    """Exécute une commande Git en lecture seule (status, diff, log, etc.)."""
+    parts = str(args).strip().split()
+    if not parts:
+        return "Usage : run_git « status » / « diff » / « log --oneline -10 » …"
+    cmd = parts[0]
+    if cmd not in _GIT_READONLY:
+        return f"Commande Git interdite : '{cmd}'. Seules les commandes en lecture seule sont permises : {', '.join(sorted(_GIT_READONLY))}."
+    return _run(["git"] + parts, s, False)
+
+
+def list_ollama_models(s):
+    try:
+        r = httpx.get(f"{config.OLLAMA_URL}/api/tags", timeout=10)
+        models = r.json().get("models", [])
+        if not models:
+            return "Aucun modèle installé dans Ollama."
+        return "\n".join(f"• {m.get('name', '?')}" + (f"  ({m.get('size', 0) // 1_000_000} Mo)" if m.get('size') else "")
+                         for m in models)
+    except Exception as e:
+        return f"Ollama injoignable : {e}"
+
+
+def calculate(s, expression):
+    """Évalue une expression mathématique de façon sécurisée (pas de code arbitraire)."""
+    import ast, math, operator
+    expr = str(expression).strip()
+    if not expr:
+        return "Expression vide."
+    expr = expr.replace("^", "**")
+    allowed_ops = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+                   ast.Div: operator.truediv, ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod,
+                   ast.Pow: operator.pow, ast.USub: operator.neg, ast.UAdd: operator.pos}
+    allowed_funcs = {name: getattr(math, name) for name in
+                     ("sqrt", "sin", "cos", "tan", "log", "log2", "log10", "exp", "floor", "ceil",
+                      "pi", "e", "fabs", "asin", "acos", "atan")}
+    node = ast.parse(expr, mode="eval")
+    def _eval(n):
+        if isinstance(n, ast.Expression):
+            return _eval(n.body)
+        if isinstance(n, ast.Constant):
+            if isinstance(n.value, (int, float)):
+                return n.value
+            raise ValueError(f"Constante non numérique : {n.value!r}")
+        if isinstance(n, ast.BinOp):
+            op = allowed_ops.get(type(n.op))
+            if not op:
+                raise ValueError(f"Opérateur non autorisé : {type(n.op).__name__}")
+            return op(_eval(n.left), _eval(n.right))
+        if isinstance(n, ast.UnaryOp):
+            op = allowed_ops.get(type(n.op))
+            if not op:
+                raise ValueError(f"Opérateur non autorisé : {type(n.op).__name__}")
+            return op(_eval(n.operand))
+        if isinstance(n, ast.Name):
+            if n.id in allowed_funcs:
+                return allowed_funcs[n.id]
+            raise ValueError(f"Nom non autorisé : {n.id}")
+        if isinstance(n, ast.Call):
+            if not isinstance(n.func, ast.Name) or n.func.id not in allowed_funcs:
+                raise ValueError("Fonction non autorisée.")
+            return allowed_funcs[n.func.id](*[_eval(a) for a in n.args])
+        raise ValueError(f"Nœud AST non autorisé : {type(n).__name__}")
+    result = _eval(node)
+    return f"{expr} = {result}"
+
+
+def read_image_file(s, path):
+    """Décrit une image du dossier de travail avec le modèle de vision Ollama."""
+    p = _safe(s, path)
+    if not p.is_file():
+        return "Fichier introuvable."
+    from . import vision
+    try:
+        data = p.read_bytes()
+    except OSError as e:
+        return f"Image inexploitable : {e}"
+    return vision.describe(data)
+
+
+def project_stats(s):
+    """Statistiques du projet : nombre de fichiers, lignes, types."""
+    root = s.root.resolve()
+    files = list(_walk(root))
+    total_size = sum(os.path.getsize(f) for f in files if os.path.isfile(f))
+    by_ext = {}
+    total_lines = 0
+    text_count = 0
+    for f in files:
+        try:
+            ext = os.path.splitext(f)[1].lower() or "(aucune)"
+            by_ext[ext] = by_ext.get(ext, 0) + 1
+            if _is_text(f):
+                text_count += 1
+                with open(f, encoding="utf-8", errors="replace") as fh:
+                    total_lines += sum(1 for _ in fh)
+        except OSError:
+            continue
+    ext_lines = ", ".join(f"{e}: {n}" for e, n in sorted(by_ext.items(), key=lambda x: -x[1])[:10])
+    return (f"Projet : {len(files)} fichiers, {total_size / 1_000:.0f} Ko au total\n"
+            f"Fichiers texte : {text_count} ({total_lines} lignes)\n"
+            f"Répartition par extension : {ext_lines}")
+
+
 def _fn(name, desc, props, required):
     return {"type": "function", "function": {"name": name, "description": desc,
             "parameters": {"type": "object", "properties": props, "required": required}}}
@@ -214,8 +427,19 @@ REGISTRY = {
     "web_fetch": (web_fetch, "never", _fn("web_fetch", "Lit le texte d'une page web (URL publique).", {"url": S}, ["url"])),
     "update_tasks": (update_tasks, "never", _fn("update_tasks", "Note la liste des tâches (une par ligne, [ ] à faire, [x] fait).", {"tasks": S}, ["tasks"])),
     "generate_image": (generate_image, "never", _fn("generate_image", "Génère une image (description détaillée en anglais).", {"prompt": S}, ["prompt"])),
+    "list_dir": (list_dir, "never", _fn("list_dir", "Liste détaillée d'un dossier (nom, type, taille).", {"path": S}, [])),
+    "get_file_info": (get_file_info, "never", _fn("get_file_info", "Informations sur un fichier ou dossier (taille, type, date).", {"path": S}, ["path"])),
+    "move_file": (move_file, "edit", _fn("move_file", "Déplace ou renomme un fichier.", {"from_path": S, "to_path": S}, ["from_path", "to_path"])),
+    "copy_file": (copy_file, "edit", _fn("copy_file", "Copie un fichier vers un autre chemin.", {"from_path": S, "to_path": S}, ["from_path", "to_path"])),
+    "delete_file": (delete_file, "always", _fn("delete_file", "Supprime définitivement un fichier.", {"path": S}, ["path"])),
+    "create_dir": (create_dir, "edit", _fn("create_dir", "Crée un nouveau dossier.", {"path": S}, ["path"])),
+    "append_file": (append_file, "edit", _fn("append_file", "Ajoute du texte à la fin d'un fichier (création si absent).", {"path": S, "content": S}, ["path", "content"])),
+    "run_git": (run_git, "never", _fn("run_git", "Exécute une commande Git en lecture seule (status, diff, log, show, branch…).", {"args": S}, ["args"])),
+    "list_ollama_models": (list_ollama_models, "never", _fn("list_ollama_models", "Liste les modèles installés dans Ollama.", {}, [])),
+    "calculate": (calculate, "never", _fn("calculate", "Évalue une expression mathématique (√, sin, cos, log, +, -, *, /, ^…).", {"expression": S}, ["expression"])),
+    "read_image_file": (read_image_file, "never", _fn("read_image_file", "Décrit une image du projet avec le modèle de vision (si installé).", {"path": S}, ["path"])),
+    "project_stats": (project_stats, "never", _fn("project_stats", "Statistiques du projet : fichiers, tailles, lignes, extensions.", {}, [])),
 }
-
 
 def _tool_enabled(name: str) -> bool:
     """En ligne, run_command/run_python sont désactivés (risque) sauf si RYME_ONLINE_TOOLS=1."""
@@ -245,6 +469,16 @@ def describe_call(name: str, args: dict) -> dict:
         txt = f"{a.get('path')}\n{str(a.get('content', ''))[:400]}"
     elif name == "edit_file":
         txt = f"{a.get('path')}\n- {str(a.get('old', ''))[:200]}\n+ {str(a.get('new', ''))[:200]}"
+    elif name == "append_file":
+        txt = f"{a.get('path')}\n+ {str(a.get('content', ''))[:300]}"
+    elif name == "move_file":
+        txt = f"{a.get('from_path')}  →  {a.get('to_path')}"
+    elif name == "copy_file":
+        txt = f"{a.get('from_path')}  →  {a.get('to_path')}"
+    elif name == "delete_file":
+        txt = f"Suppression définitive : {a.get('path')}"
+    elif name == "create_dir":
+        txt = f"Création du dossier : {a.get('path')}"
     else:
         txt = ", ".join(f"{k}={str(v)[:80]}" for k, v in a.items())
     return {"tool": name, "text": txt[:600]}

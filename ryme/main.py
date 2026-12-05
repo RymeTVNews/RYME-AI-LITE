@@ -50,6 +50,15 @@ class FastIn(BaseModel):
     fast: bool = False
 
 
+class CalcIn(BaseModel):
+    expression: str = ""
+
+
+class GitIn(BaseModel):
+    session_id: str = "default"
+    args: str = ""
+
+
 def _sess(sid: str) -> Session:
     return SESSIONS.setdefault(sid, Session())
 
@@ -219,3 +228,32 @@ def api_fast(f: FastIn):
     s = _sess(f.session_id)
     s.fast = f.fast
     return _pack(s, {"message": "Agent rapide : " + ("activé (réponses plus rapides)" if s.fast else "désactivé")})
+
+
+# ---- outils système (boutons de l'interface) ----
+@app.post("/api/calculate")
+def api_calculate(c: CalcIn):
+    """Calcule une expression mathématique de façon sécurisée."""
+    from . import tools as _tools
+    return {"result": _tools.call_tool(_sess("default"), "calculate", {"expression": c.expression})}
+
+
+@app.post("/api/stats")
+def api_stats(session_id: str = "default"):
+    """Statistiques du projet."""
+    from . import tools as _tools
+    return {"result": _tools.call_tool(_sess(session_id), "project_stats", {})}
+
+
+@app.post("/api/git")
+def api_git(g: GitIn):
+    """Commande Git en lecture seule (status, diff, log…)."""
+    from . import tools as _tools
+    return {"result": _tools.call_tool(_sess(g.session_id), "run_git", {"args": g.args})}
+
+
+@app.get("/api/models")
+def api_models():
+    """Modèles Ollama installés."""
+    from . import tools as _tools
+    return {"result": _tools.call_tool(_sess("default"), "list_ollama_models", {})}

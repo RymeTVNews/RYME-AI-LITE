@@ -33,7 +33,11 @@ def system_prompt(root: Path) -> str:
     can_run = not (ONLINE and not ONLINE_TOOLS)   # en ligne : commandes désactivées sauf si autorisées
     tools = ("lire, chercher, créer et modifier des fichiers, "
              + ("lancer des commandes et du Python, " if can_run else "")
-             + "chercher sur le web, lire une page web, tenir une liste de tâches"
+             + "chercher sur le web, lire une page web, tenir une liste de tâches, "
+             + "déplacer/copier/supprimer des fichiers, créer des dossiers, "
+             + "exécuter des commandes Git en lecture seule, "
+             + "calculer des expressions mathématiques, "
+             + "obtenir des statistiques du projet et des informations sur les fichiers"
              + ("" if LITE else ", générer des images"))
     savoir = (
         "SAVOIR-FAIRE DE CLAUDE CODE (méthode et bonnes pratiques) :\n"
@@ -57,9 +61,11 @@ def system_prompt(root: Path) -> str:
         "structure, dépendances) ; - n'ajoute pas de fonctionnalités non demandées ; - ne modifie que ce "
         "qui est demandé ; - reste dans le dossier de travail et n'accède pas à ce qui n'est pas pertinent ; "
         "- privilégie edit_file pour les corrections, write_file pour les créations.\n\n"
-        "CHOIX DES OUTILS : list_files/find_files/search_text pour explorer, read_file pour lire, "
-        "write_file/edit_file pour modifier, run_command/run_python pour exécuter, web_search/web_fetch "
-        "pour l'information externe, update_tasks pour planifier."
+        "CHOIX DES OUTILS : list_files/find_files/search_text/list_dir pour explorer, read_file pour lire, "
+        "write_file/edit_file/append_file pour modifier, move_file/copy_file/delete_file/create_dir pour "
+        "gérer les fichiers, run_command/run_python pour exécuter, run_git pour les commandes Git en "
+        "lecture seule, calculate pour les calculs, project_stats pour les statistiques, "
+        "web_search/web_fetch pour l'information externe, update_tasks pour planifier."
     )
     p = (f"Tu es {NAME}, un assistant IA local et autonome, doté du savoir-faire de Claude Code.\n"
          "Tu réponds TOUJOURS en français, de façon directe et courte : une ou deux phrases maximum, "

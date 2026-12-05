@@ -1,0 +1,30 @@
+{
+  "name": "Web",
+  "description": "Recherche et synthèse d'informations sur le web",
+  "commands": [
+    {
+      "name": "rechercher",
+      "description": "Rechercher sur le web et résumer les résultats",
+      "default": "l'intelligence artificielle générative",
+      "prompt": "Recherche des informations sur : {args}. Utilise web_search pour trouver des sources, puis web_fetch sur les 2 ou 3 résultats les plus pertinents. Résume les informations trouvées en 6 lignes maximum, avec les sources (URL) mentionnées."
+    },
+    {
+      "name": "lire",
+      "description": "Lire et résumer une page web",
+      "default": "",
+      "prompt": "Lis la page web suivante avec web_fetch : {args}. Résume son contenu en 6 lignes maximum, en soulignant les informations principales."
+    },
+    {
+      "name": "comparer",
+      "description": "Comparer des sujets à partir du web",
+      "default": "les frameworks React et Vue.js",
+      "prompt": "Compare {args} à partir de recherches web (web_search, puis web_fetch sur les meilleures sources). Donne un tableau comparatif en markdown, puis une conclusion en 2 lignes."
+    },
+    {
+      "name": "actualites",
+      "description": "Actualités récentes sur un sujet",
+      "default": "l'intelligence artificielle",
+      "prompt": "Cherche les actualités récentes sur : {args}. Utilise web_search. Liste 5 titres récents avec une courte phrase d'explication et la date si disponible."
+    }
+  ]
+}
