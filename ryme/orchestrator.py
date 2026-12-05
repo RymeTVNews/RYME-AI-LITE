@@ -134,10 +134,28 @@ def compact(s) -> str:
     return summary
 
 
+def needs_compact(s) -> bool:
+    """Vrai quand la conversation approche de la limite de mémoire (seuil d'auto-compactage)."""
+    return len(s.history) >= 6 and _size(s.history) > int(config.NUM_CTX * 3 * 0.8)
+
+
+def auto_compact(s) -> bool:
+    """Résume tout seul la conversation quand elle approche du budget (comme l'auto-compact de Claude Code).
+    Renvoie True si un résumé a été fait ; sinon False (trim() reste le garde-fou de sécurité)."""
+    if not needs_compact(s):
+        return False
+    try:
+        compact(s)
+        return True
+    except Exception:
+        return False
+
+
 def _exec_calls(s, calls, approved: bool, images: list):
     for c in calls:
         fn = c["function"]
         name, args = fn["name"], fn.get("arguments") or {}
+        s.tool_calls += 1
         if tools.needs_approval(name, s) and not approved:
             result = "Refusé par l'utilisateur : ne pas réessayer sans nouvelle demande."
         else:
@@ -316,6 +334,9 @@ def run_stream(s, user_message: str):
                               "content": "Annulé : l'utilisateur a envoyé un autre message."})
         s.pending = None
     _repair(s)
+    if needs_compact(s):
+        yield {"type": "note", "text": "Mémoire presque pleine : résumé automatique en cours… (voir /stats)"}
+        auto_compact(s)   # en cas d'échec, trim() reste le garde-fou
     if getattr(s, "web", True):
         q = research.should_search(user_message) and re.sub(r"\s+", " ", user_message).strip()
         if q:
