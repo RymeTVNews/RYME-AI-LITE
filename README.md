@@ -66,11 +66,13 @@ Le modèle voit le début du texte (6000 caractères en Lite) ; le texte complet
 ## Fonctions « agent » (inspirées de Claude Code)
 
 - **Outils :** lire, chercher (`find_files`, `search_text`), créer et modifier des fichiers (`write_file`, `edit_file`), lancer des commandes Windows et du Python, chercher sur le web, lire une page web, tenir une liste de tâches.
-- **Autorisations :** écrire ou modifier un fichier demande votre accord (carte « Autoriser / Refuser ») sauf si vous cochez « Modifier mes fichiers sans demander ». Lancer une commande ou du Python demande **toujours** votre accord.
+- **Autorisations :** écrire ou modifier un fichier demande votre accord (carte « Autoriser / Refuser ») sauf si vous cochez « Modifier mes fichiers sans demander ». Lancer une commande ou du Python demande **toujours** votre accord. Affinez outil par outil avec `/permissions` : `autoriser`, `refuser`, `demander` ou `oublier` un outil (règles gardées dans `RYME_workspace\permissions.json`).
 - **Dossier de projet :** `/dossier C:\mon\projet` fait travailler l'IA dans votre dossier ; elle ne peut pas sortir de ce dossier.
 - **Mémoire du projet :** `/init` crée un fichier `RYME.md` (instructions lues à chaque conversation).
-- **Mémoire de conversation :** les vieux messages sont retirés automatiquement ; `/compact` résume la conversation.
-- **Commandes :** `/aide`, `/dossier`, `/init`, `/mode`, `/taches`, `/compact`, `/nouveau`.
+- **Mémoire de conversation :** la conversation est résumée **automatiquement** quand elle approche de la limite (sinon les plus vieux messages sont retirés) ; `/compact` résume à la demande, `/stats` montre l'état de la mémoire.
+- **Diagnostic :** `/doctor` vérifie l'installation (Ollama, modèles, ffmpeg, dossier, recherche web, espace disque) et indique quoi corriger.
+- **Conversations conservées :** chaque échange est enregistré dans `RYME_workspace\sessions` : rouvrir RYME retrouve la conversation (dossier et réglages compris), et la page réaffiche l'historique. `/reprendre` retrouve une ancienne conversation (après « Nouvelle conversation »), `/reprendre 2` en choisit une autre.
+- **Commandes :** `/aide`, `/dossier`, `/init`, `/mode`, `/taches`, `/compact`, `/stats`, `/doctor`, `/permissions`, `/reprendre`, `/nouveau`.
 
 - **Réponses en continu :** le texte s'affiche mot par mot ; le bouton **Arrêter** (à la place d'Envoyer pendant la génération) interrompt la réponse.
 

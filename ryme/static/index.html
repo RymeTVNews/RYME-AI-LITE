@@ -129,7 +129,10 @@ button:disabled{opacity:.5;cursor:wait}
 <aside id="drawer"><div id="dwrap"><div id="dh"><b id="dtitle"></b><button id="dclose">Fermer ✕</button></div><div id="dbody"></div></div></aside>
 <script>
 const $=id=>document.getElementById(id),log=$('log'),thread=$('thread'),t=$('t'),b=$('b'),dbody=$('dbody');
-let sid=Math.random().toString(36).slice(2),attached=[],ctrl=null,curRoot='';
+let sid=null,attached=[],ctrl=null,curRoot='';
+function switchSid(){sid=Math.random().toString(36).slice(2);try{localStorage.setItem('ryme_sid',sid)}catch(e){}return sid}
+try{sid=localStorage.getItem('ryme_sid')}catch(e){}
+if(!sid)switchSid();
 function el(tag,props,kids){const e=document.createElement(tag);Object.assign(e,props||{});(kids||[]).forEach(k=>e.appendChild(typeof k==='string'?document.createTextNode(k):k));return e}
 async function jget(url){const r=await fetch(url);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||('Erreur '+r.status));return j}
 async function jpost(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||('Erreur '+r.status));return j}
@@ -254,7 +257,7 @@ if(typeof j.auto_edits==='boolean')$('auto').checked=j.auto_edits;if(typeof j.we
 function card(items){const d=el('div',{className:'m a card'},[el('h3',{textContent:'RYME demande votre autorisation'})]);
 items.forEach(it=>{d.appendChild(el('div',{className:'t',textContent:(it.ask?'⚠ ':'')+it.tool}));d.appendChild(el('pre',{textContent:it.text}))});
 d.appendChild(el('button',{className:'ok',textContent:'Autoriser',onclick:()=>decide(d,true)}));d.appendChild(el('button',{className:'no',textContent:'Refuser',onclick:()=>decide(d,false)}));thread.appendChild(d);log.scrollTop=log.scrollHeight}
-function finish(j){status(j);if(!j.streamed&&j.reply)add('a',j.reply,j.images);else if(j.images&&j.images.length)add('a','',j.images);if(j.pending&&j.pending.length)card(j.pending)}
+function finish(j){status(j);if(j.clear)thread.innerHTML='';if(!j.streamed&&j.reply)add('a',j.reply,j.images);else if(j.images&&j.images.length)add('a','',j.images);if(j.pending&&j.pending.length)card(j.pending)}
 function setBusy(v){b.textContent=v?'Arrêter':'Envoyer';b.classList.toggle('stop',v)}
 async function stream(url,body,label){
  ctrl=new AbortController();setBusy(true);let w=add('a',label),bub=null,done=null,buf='';
@@ -280,7 +283,7 @@ function send(){if(ctrl){ctrl.abort();return}const q=t.value.trim();if(!q&&!atta
  stream('/chat/stream',{message:q,files:files,session_id:sid,auto_edits:$('auto').checked,mode:$('mode').value,web:$('web').checked},'RYME réfléchit…')}
 $('f').addEventListener('submit',e=>{e.preventDefault();send()});
 t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!ctrl)send()}});
-function newChat(msg){return jpost('/reset',{session_id:sid}).then(()=>{sid=Math.random().toString(36).slice(2);thread.innerHTML='';add('a',msg||'Nouvelle conversation démarrée.')})}
+function newChat(msg){switchSid();thread.innerHTML='';add('a',msg||'Nouvelle conversation démarrée. (La précédente est conservée : tapez /reprendre pour la retrouver.)');return Promise.resolve()}
 $('reset').onclick=()=>newChat();
 /* ---- panneau latéral ---- */
 function drawer(title,...nodes){$('dtitle').textContent=title;dbody.innerHTML='';nodes.forEach(n=>dbody.appendChild(n));$('drawer').classList.add('open')}
@@ -345,4 +348,14 @@ async function loadPlugins(){try{const j=await jget('/api/plugins');const box=$(
  j.plugins.forEach(p=>{box.appendChild(el('div',{className:'lab',textContent:p.name}));p.commands.forEach(c=>box.appendChild(el('button',{textContent:'/'+c.name,title:c.description,onclick:()=>ACTS.plugin({dataset:{cmd:c.name}})})))});
  box.appendChild(el('button',{textContent:'Gérer les plug-ins…',onclick:()=>ACTS['plugins-info']()}))}catch(e){}}
 loadPlugins();
+/* ---- conversation restaurée : elle survit au redémarrage du serveur ---- */
+const sid0=sid;
+jget('/api/history?session_id='+encodeURIComponent(sid0)).then(j=>{
+ if(sid!==sid0||ctrl)return;   /* l'utilisateur a changé de conversation pendant le chargement */
+ status(j);
+ if(!j.messages.length||thread.querySelector('.u'))return;
+ thread.innerHTML='';
+ j.messages.forEach(m=>add(m.role==='user'?'u':'a',m.content));
+ note('Conversation restaurée (enregistrée automatiquement).');
+}).catch(()=>{});
 </script></body></html>

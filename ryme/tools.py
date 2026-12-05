@@ -9,7 +9,7 @@ import sys
 import tempfile
 from urllib.parse import urlparse
 import httpx
-from . import config, comfy, extract, studio
+from . import config, comfy, extract, studio, perms
 
 SKIP_DIRS = {".git", ".venv", "node_modules", "__pycache__", ".idea", ".vscode", "ComfyUI_windows_portable", "uploads_ryme"}
 
@@ -235,6 +235,11 @@ def active_schemas() -> list:
 
 
 def needs_approval(name: str, s) -> bool:
+    r = perms.rule(name)
+    if r == "ask":
+        return True
+    if r in ("allow", "deny"):   # deny : on ne demande pas, l'outil se refusera lui-même
+        return False
     level = REGISTRY.get(name, (None, "always"))[1]
     return level == "always" or (level == "edit" and not s.auto_edits)
 
@@ -258,6 +263,8 @@ def call_tool(s, name: str, args) -> str:
     entry = REGISTRY.get(name)
     if not entry or (config.LITE and name == "generate_image"):
         return f"Outil indisponible : {name}"
+    if perms.rule(name) == "deny":
+        return f"Outil refusé par vos règles (/permissions) : {name}"
     if not isinstance(args, dict):
         args = {}
     try:
