@@ -40,7 +40,9 @@ Le premier message est lent (chargement du modèle). Pour arrêter, fermez la fe
 - Bouton **🎨 Studio 2D** (en haut de la page), raccourci bureau **RYME Studio 2D** ou `LANCER_STUDIO_2D.bat` (ouvre directement le Studio).
 - Décrivez votre idée, puis **Lancer l'agent Image** ou **Lancer l'agent Vidéo** (ou tapez `/image …`, `/video …`).
 - **Image 2D** : dessin vectoriel SVG (logo, illustration, affiche), téléchargeable en SVG ou PNG.
-- **Vidéo 2D** : animation courte (formes, texte, mouvements) dessinée par le navigateur et enregistrée en **WebM** (lecteur VLC, Chrome, Edge ; pas Windows Media Player).
+- **Vidéo 2D** : animation courte (formes, texte, mouvements), **racontée par une voix** (voix française de Windows, hors ligne) avec sous-titres. Téléchargeable en **WebM** (avec la voix ; lecteur VLC, Chrome, Edge) et en **MP4** (lisible partout, grâce à FFmpeg installé automatiquement).
+- Si aucune voix française n'est installée dans Windows (Paramètres > Heure et langue > Voix), la vidéo est muette avec sous-titres : RYME le signale.
+- **Visionneuse** : cliquez sur « Agrandir » ou sur une création dans « Mes créations » (galerie avec miniatures, flèches ◀ ▶ et touche Échap). Les boutons bleus téléchargent l'image (SVG/PNG) ou la vidéo (WebM/MP4). La vidéo est enregistrée en temps réel : comptez sa durée, puis le téléchargement est immédiat les fois suivantes.
 - Rien n'est envoyé sur internet. Sur un PC sans carte graphique, comptez 1 à 3 minutes. Les créations sont dans `RYME_workspace\images` et dans « Mes créations ».
 - Ce ne sont pas des images photo-réalistes : ce sont des dessins simples. Les formes sont générées par le modèle ; le résultat dépend de sa qualité.
 

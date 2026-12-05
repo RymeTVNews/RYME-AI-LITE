@@ -28,7 +28,9 @@ STUDIO 2D (images et videos)
 - Cliquez sur le bouton bleu "Studio 2D" en haut de la page (ou sur le raccourci "RYME Studio 2D" du bureau).
 - Ecrivez ce que vous voulez, puis cliquez sur "Lancer l'agent Image" ou "Lancer l'agent Video".
 - Image : dessin vectoriel (SVG), a telecharger en SVG ou PNG.
-- Video : animation 2D courte, a enregistrer en WebM (lisible avec VLC, Chrome ou Edge).
+- Video : animation 2D courte RACONTEE PAR UNE VOIX francaise (voix de Windows, sans internet) avec sous-titres.
+- Cliquez sur "Agrandir" (ou sur "Mes creations") pour voir en grand, puis sur les boutons bleus pour telecharger : images en SVG ou PNG, videos en MP4 (lisible partout) ou WebM.
+- Si la video est muette : installez une voix francaise dans Windows (Parametres > Heure et langue > Voix).
 - Ce sont des dessins simples, pas des photos. Comptez 1 a 3 minutes de calcul.
 
 CE QUE RYME AI SAIT FAIRE

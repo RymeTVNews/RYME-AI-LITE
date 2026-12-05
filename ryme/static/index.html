@@ -67,6 +67,15 @@ textarea:focus{outline:2px solid #c5cdf0}
 .media .act{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.media .act button,.media .act a{background:#eef0f5;color:#1f2430;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none;font-size:13px}
 #dbody textarea{width:100%;height:90px;margin:8px 0;padding:8px;border:1px solid #cfd5e2;border-radius:8px}
 #dbody .act button.big{background:#2f4bd8;color:#fff;padding:12px 16px;font-size:15px;border-radius:10px;flex:1}
+#viewer{position:fixed;inset:0;background:rgba(20,24,40,.6);z-index:50;display:none;align-items:center;justify-content:center}
+#viewer.open{display:flex}#vpanel{background:#fff;border-radius:14px;width:min(940px,94vw);max-height:92vh;overflow:auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#vhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}#vhead b{flex:1;overflow-wrap:anywhere}
+#vhead button{background:#eef0f5;border:0;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:15px}
+.media.big canvas,.media.big img{width:100%;max-height:58vh;object-fit:contain}
+.media.big .act button,.media.big .act a{font-size:15px;padding:10px 16px}.media .act .dlb{background:#2f4bd8;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.card2{border:1px solid #e3e6ec;border-radius:10px;background:#fff;cursor:pointer;overflow:hidden;padding:0;text-align:left}
+.card2:hover{border-color:#2f4bd8}.card2 .th{aspect-ratio:16/10;background:#f0f2f7;display:flex}.card2 .th img,.card2 .th canvas{width:100%;height:100%;object-fit:contain}
+.card2 .nm{padding:6px 8px;font-size:12px;overflow-wrap:anywhere}
 button:disabled{opacity:.5;cursor:wait}
 </style></head><body>
 <nav id="side">
@@ -116,6 +125,7 @@ button:disabled{opacity:.5;cursor:wait}
 <div id="chips"></div>
 <form id="f"><button type="button" id="clip" title="Importer des fichiers (tous types)">📎</button><input type="file" id="file" multiple hidden><textarea id="t" placeholder="Écrivez votre message… (Entrée pour envoyer, /aide pour les commandes)"></textarea><button id="b" type="submit">Envoyer</button></form>
 </div>
+<div id="viewer"><div id="vpanel"><div id="vhead"><b id="vtitle"></b><button id="vprev" title="Précédent">◀</button><button id="vnext" title="Suivant">▶</button><button id="vclose">Fermer ✕</button></div><div id="vbody"></div></div></div>
 <aside id="drawer"><div id="dwrap"><div id="dh"><b id="dtitle"></b><button id="dclose">Fermer ✕</button></div><div id="dbody"></div></div></aside>
 <script>
 const $=id=>document.getElementById(id),log=$('log'),thread=$('thread'),t=$('t'),b=$('b'),dbody=$('dbody');
@@ -152,7 +162,7 @@ function md(src){const root=document.createDocumentFragment(),L=String(src).repl
   const p=el('p');par.forEach((x,k)=>{if(k)p.appendChild(el('br'));inl(p,x)});root.appendChild(p)}
  return root}
 function setMd(node,raw){node.dataset.raw=raw;node.querySelectorAll(':scope>:not(.media)').forEach(n=>n.remove());node.insertBefore(md(raw),node.firstChild)}
-fetch('/health').then(r=>r.json()).then(j=>{document.title=j.name;$('name').textContent=j.name;$('brand').textContent=j.name}).catch(()=>{});
+fetch('/health').then(r=>r.json()).then(j=>{FFMPEG=!!j.ffmpeg;document.title=j.name;$('name').textContent=j.name;$('brand').textContent=j.name}).catch(()=>{}).finally(()=>{if(location.hash==='#studio')studio()});
 /* ---- Studio 2D : lecteur de scènes vidéo (dessinées par le navigateur) ---- */
 const EASE={linear:p=>p,in:p=>p*p,out:p=>1-(1-p)*(1-p),inout:p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2};
 function pc(c){let m=/^#([0-9a-f]{3})$/i.exec(c);if(m)c='#'+[...m[1]].map(x=>x+x).join('');m=/^#([0-9a-f]{6})/i.exec(c);return m?[0,2,4].map(i=>parseInt(m[1].substr(i,2),16)):null}
@@ -172,29 +182,65 @@ function drawScene(ctx,sc,t){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx
   else if(o.type==='triangle'){ctx.beginPath();ctx.moveTo(0,-h/2);ctx.lineTo(w/2,h/2);ctx.lineTo(-w/2,h/2);ctx.closePath();paint()}
   else if(o.type==='line'){const x2=g('x2'),y2=g('y2');ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo((x2===undefined?x+50:x2)-x,(y2===undefined?y:y2)-y);ctx.stroke()}
   else if(o.type==='text'){ctx.font=(g('size')||24)+'px Segoe UI,Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';if(fill||!stroke)ctx.fillText(o.text||'',0,0);if(stroke)ctx.strokeText(o.text||'',0,0)}
-  ctx.restore()}}
+  ctx.restore()}drawSubs(ctx,sc,t)}
+function wrapLines(ctx,text,maxW){const words=String(text).split(' '),lines=[];let cur='';for(const w of words){const tt=cur?cur+' '+w:w;if(ctx.measureText(tt).width>maxW&&cur){lines.push(cur);cur=w}else cur=tt}if(cur)lines.push(cur);return lines.slice(0,3)}
+function drawSubs(ctx,sc,t){const a=(sc.audio||[]).find(x=>t>=x.start&&t<=x.start+x.dur);if(!a)return;const fs=Math.max(14,Math.round(sc.width/30));
+ ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.font=fs+'px Segoe UI,Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ const L=wrapLines(ctx,a.text,sc.width*.88),lh=fs*1.3,hg=L.length*lh+14,y0=sc.height-hg-8;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(sc.width*.04,y0,sc.width*.92,hg);
+ ctx.fillStyle='#fff';L.forEach((l,i)=>ctx.fillText(l,sc.width/2,y0+7+lh*(i+.5)));ctx.restore()}
 function dl(href,name){const a=el('a',{href,download:name});document.body.appendChild(a);a.click();a.remove()}
-function videoBlock(url){const w=el('div',{className:'media vid'}),cv=el('canvas'),bar=el('div',{className:'act'});w.appendChild(cv);w.appendChild(bar);
- fetch(url).then(r=>r.json()).then(sc=>{cv.width=sc.width;cv.height=sc.height;const ctx=cv.getContext('2d');w._scene=sc;w._cv=cv;
-  let playing=true,t0=performance.now(),off=0,rec=null,rt0=0;
-  const frame=now=>{if(!w.isConnected&&now-t0>200)return;let tt;
-   if(rec)tt=Math.min(sc.duration,(now-rt0)/1000);else tt=playing?((now-t0)/1000+off)%sc.duration:off%sc.duration;
-   drawScene(ctx,sc,tt);if(rec&&tt>=sc.duration){const r=rec;rec=null;setTimeout(()=>r.stop(),150)}requestAnimationFrame(frame)};
+let FFMPEG=false;
+function viewerOpener(url,name){return()=>jget('/api/creations').then(j=>{let it=j.items,k=it.findIndex(x=>x.url===url);if(k<0){it=[{name,url}];k=0}openViewer(it,k)}).catch(()=>openViewer([{name,url}],0))}
+function videoBlock(url,big){const name=url.split('/').pop(),base=name.replace('.scene.json',''),w=el('div',{className:'media vid'+(big?' big':'')}),cv=el('canvas'),bar=el('div',{className:'act'});w.appendChild(cv);w.appendChild(bar);
+ fetch(url).then(r=>r.json()).then(sc=>{cv.width=sc.width;cv.height=sc.height;const ctx=cv.getContext('2d'),aud=(sc.audio||[]).filter(a=>a.url),voice=aud.length>0,btns=[];
+  let mode='loop',t0=performance.now(),rt0=0,rec=null,ac=null,srcs=[],bufs=null,active=null;
+  const stopSrcs=()=>{srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[]};
+  const busy=(v)=>{btns.forEach(b=>b.disabled=v);if(active){active.textContent=v?'Enregistrement… ('+Math.round(sc.duration)+' s)':active._t;if(!v)active=null}};
+  const frame=now=>{if(!w.isConnected&&now-t0>200){stopSrcs();return}let tt;
+   if(mode==='loop')tt=((now-t0)/1000)%sc.duration;
+   else{tt=Math.min(sc.duration,Math.max(0,(now-rt0)/1000));if(tt>=sc.duration){mode='loop';t0=now;const r=rec;rec=null;stopSrcs();if(r)setTimeout(()=>{r.stop()},250);else busy(false)}}
+   drawScene(ctx,sc,tt);requestAnimationFrame(frame)};
   requestAnimationFrame(frame);
-  const pb=el('button',{textContent:'⏸ Pause',onclick:()=>{const n=performance.now();if(playing){off=((n-t0)/1000+off)%sc.duration;playing=false;pb.textContent='▶ Lire'}else{t0=n;playing=true;pb.textContent='⏸ Pause'}}});bar.appendChild(pb);
-  const mt=window.MediaRecorder&&['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
-  if(mt){const rb=el('button',{textContent:'⬇ Enregistrer la vidéo (WebM)',onclick:()=>{rb.disabled=true;rb.textContent='Enregistrement… ('+Math.round(sc.duration)+' s)';
-    const chunks=[],r=new MediaRecorder(cv.captureStream(sc.fps||30),{mimeType:mt});r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-    r.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'});w._blob=blob;dl(URL.createObjectURL(blob),url.split('/').pop().replace('.scene.json','')+'.webm');rb.disabled=false;rb.textContent='⬇ Enregistrer la vidéo (WebM)'};
-    r.start();rt0=performance.now();rec=r}});bar.appendChild(rb)}
-  bar.appendChild(el('a',{href:url,download:url.split('/').pop(),textContent:'Projet (.json)'}))
+  const start=async(record,after,btn)=>{if(mode!=='loop')return;active=btn||null;if(active)active._t=active.textContent;busy(true);
+   try{if(voice){ac=ac||new (window.AudioContext||window.webkitAudioContext)();try{await ac.resume()}catch(e){}
+     if(!bufs)bufs=await Promise.all(aud.map(a=>fetch(a.url).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).catch(()=>null)))}
+    let dest=null;rec=null;
+    if(record){const stream=cv.captureStream(sc.fps||30);if(voice){dest=ac.createMediaStreamDestination();dest.stream.getAudioTracks().forEach(x=>stream.addTrack(x))}
+     const mt=(voice?['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus']:['video/webm;codecs=vp9','video/webm;codecs=vp8']).concat(['video/webm']).find(m=>MediaRecorder.isTypeSupported(m));
+     const chunks=[],r=new MediaRecorder(stream,{mimeType:mt});r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+     r.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'});busy(false);after(blob)};r.start();rec=r}
+    if(voice){const b0=ac.currentTime+.2;aud.forEach((a,i)=>{if(!bufs[i])return;const s=ac.createBufferSource();s.buffer=bufs[i];s.connect(ac.destination);if(dest)s.connect(dest);s.start(b0+a.start);srcs.push(s)})}
+    rt0=performance.now()+200;mode=record?'rec':'once'}catch(e){mode='loop';rec=null;busy(false);alert('Impossible de lancer la lecture : '+e.message)}};
+  const mk=(txt,fn,cls)=>{const b=el('button',{textContent:txt,onclick:()=>fn(b)});if(cls)b.className=cls;btns.push(b);bar.appendChild(b);return b};
+  mk(voice?'🔊 Lire avec la voix':'▶ Lire',b=>start(false,null,b));
+  if(window.MediaRecorder){
+   mk('⬇ Télécharger la vidéo (WebM'+(voice?', avec voix':'')+')',b=>{if(w._blob){dl(URL.createObjectURL(w._blob),base+'.webm');return}start(true,bl=>{w._blob=bl;dl(URL.createObjectURL(bl),base+'.webm')},b)},'dlb');
+   if(FFMPEG)mk('⬇ Télécharger en MP4',b=>{const send=bl=>{b.disabled=true;const o=b.textContent;b.textContent='Conversion en MP4…';
+      fetch('/api/tomp4',{method:'POST',headers:{'X-Ryme':'1'},body:bl}).then(r=>r.ok?r.blob():r.json().then(j=>{throw new Error(j.detail||'Erreur')})).then(m=>{w._mp4=m;dl(URL.createObjectURL(m),base+'.mp4')}).catch(e=>alert(e.message)).finally(()=>{b.disabled=false;b.textContent=o})};
+     if(w._mp4){dl(URL.createObjectURL(w._mp4),base+'.mp4');return}if(w._blob)send(w._blob);else start(true,bl=>{w._blob=bl;send(bl)},b)},'dlb')}
+  bar.appendChild(el('a',{href:url,download:name,textContent:'Projet (.json)'}));
+  if(!big)bar.appendChild(el('button',{textContent:'⤢ Agrandir',onclick:viewerOpener(url,name)}));
+  w._scene=sc;w._start=start
  }).catch(()=>{w.textContent='Vidéo illisible.'});return w}
-function imageBlock(url){const w=el('div',{className:'media'}),img=el('img',{src:url,alt:'Image créée'}),bar=el('div',{className:'act'}),name=url.split('/').pop();w.appendChild(img);w.appendChild(bar);
- bar.appendChild(el('a',{href:url,download:name,textContent:'Télécharger'}));
- if(/\.svg$/i.test(url))bar.appendChild(el('button',{textContent:'Télécharger en PNG',onclick:()=>{const run=()=>{const iw=img.naturalWidth||800,ih=img.naturalHeight||600,s=Math.min(2,1600/iw),c=el('canvas');c.width=Math.round(iw*s);c.height=Math.round(ih*s);
+function imageBlock(url,big){const w=el('div',{className:'media'+(big?' big':'')}),img=el('img',{src:url,alt:'Image créée'}),bar=el('div',{className:'act'}),name=url.split('/').pop(),svg=/\.svg$/i.test(url);w.appendChild(img);w.appendChild(bar);
+ bar.appendChild(el('a',{href:url,download:name,className:'dlb',textContent:svg?'⬇ Télécharger (SVG)':'⬇ Télécharger'}));
+ if(svg)bar.appendChild(el('button',{className:'dlb',textContent:'⬇ Télécharger en PNG',onclick:()=>{const run=()=>{const iw=img.naturalWidth||800,ih=img.naturalHeight||600,s=Math.min(2,1600/iw),c=el('canvas');c.width=Math.round(iw*s);c.height=Math.round(ih*s);
    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>dl(URL.createObjectURL(b),name.replace(/\.svg$/i,'.png')))};img.complete?run():img.onload=run}}));
+ if(!big)bar.appendChild(el('button',{textContent:'⤢ Agrandir',onclick:viewerOpener(url,name)}));
  return w}
-function mediaBlock(u){return /\.scene\.json$/i.test(u)?videoBlock(u):imageBlock(u)}
+/* ---- visionneuse plein écran ---- */
+let vItems=[],vIdx=0;
+function showViewer(){const it=vItems[vIdx];if(!it)return;$('vtitle').textContent=it.name+(vItems.length>1?'  ('+(vIdx+1)+'/'+vItems.length+')':'');const b=$('vbody');b.innerHTML='';b.appendChild(/\.scene\.json$/i.test(it.url)?videoBlock(it.url,true):imageBlock(it.url,true));
+ $('vprev').style.visibility=vIdx>0?'visible':'hidden';$('vnext').style.visibility=vIdx<vItems.length-1?'visible':'hidden'}
+function openViewer(items,i){vItems=items;vIdx=i||0;$('viewer').classList.add('open');showViewer()}
+function closeViewer(){$('viewer').classList.remove('open');$('vbody').innerHTML=''}
+$('vclose').onclick=closeViewer;$('vprev').onclick=()=>{if(vIdx>0){vIdx--;showViewer()}};$('vnext').onclick=()=>{if(vIdx<vItems.length-1){vIdx++;showViewer()}};
+$('viewer').addEventListener('click',e=>{if(e.target.id==='viewer')closeViewer()});
+document.addEventListener('keydown',e=>{if(!$('viewer').classList.contains('open'))return;if(e.key==='Escape')closeViewer();else if(e.key==='ArrowLeft')$('vprev').click();else if(e.key==='ArrowRight')$('vnext').click()});
+function thumb(it){const th=el('div',{className:'th'});
+ if(it.kind==='video')fetch(it.url).then(r=>r.json()).then(sc=>{const c=el('canvas');c.width=sc.width;c.height=sc.height;drawScene(c.getContext('2d'),sc,Math.min(1,sc.duration/3));th.appendChild(c)}).catch(()=>{});
+ else th.appendChild(el('img',{src:it.url,loading:'lazy',alt:it.name}));return th}
+function mediaBlock(u){return /\.scene\.json$/i.test(u)?videoBlock(u,false):imageBlock(u,false)}
 function add(cls,txt,imgs){const d=el('div',{className:'m '+cls});if(cls==='u')d.textContent=txt;else if(txt)setMd(d,txt);(imgs||[]).forEach(u=>d.appendChild(mediaBlock(u)));thread.appendChild(d);log.scrollTop=log.scrollHeight;return d}
 function note(txt){const d=el('div',{className:'note',textContent:txt});thread.appendChild(d);log.scrollTop=log.scrollHeight;return d}
 function renderChips(){const c=$('chips');c.innerHTML='';attached.forEach((a,i)=>{const s=el('span',{className:'chip',textContent:'📎 '+a.name});s.appendChild(el('b',{textContent:'×',onclick:()=>{attached.splice(i,1);renderChips()}}));c.appendChild(s)})}
@@ -263,14 +309,16 @@ function studio(focus){const ta=el('textarea',{placeholder:'Décrivez ce que vou
  const go=cmd=>{const q=ta.value.trim();if(!q){ta.focus();return}if(ctrl){note('Attendez la fin de la réponse en cours (ou cliquez sur Arrêter).');return}$('drawer').classList.remove('open');t.value='/'+cmd+' '+q;send()};
  drawer('🎨 Studio 2D',el('div',{textContent:'1. Décrivez votre idée. 2. Lancez un agent.'}),ta,
   el('div',{className:'act'},[el('button',{className:'big',textContent:'🖼 Lancer l’agent Image',onclick:()=>go('image')}),el('button',{className:'big',textContent:'🎬 Lancer l’agent Vidéo',onclick:()=>go('video')})]),
-  el('small',{textContent:'Image = dessin vectoriel (SVG, téléchargeable en PNG). Vidéo = animation 2D courte, enregistrable en WebM. Tout se fait sur votre ordinateur ; comptez 1 à 3 minutes.'}));
+  el('small',{textContent:'Image = dessin vectoriel (SVG, téléchargeable en PNG). Vidéo = animation 2D courte racontée par une voix, téléchargeable en WebM'+(FFMPEG?' ou MP4':'')+'. Tout se fait sur votre ordinateur ; comptez 1 à 3 minutes.'}),
+  el('div',{className:'act'},[el('button',{textContent:'📂 Voir mes créations',onclick:()=>ACTS.creations()})]));
  if(focus==='image')ta.placeholder='Décrivez l’image à dessiner…';if(focus==='video')ta.placeholder='Décrivez l’animation à créer…';ta.focus()}
 $('studioBtn').onclick=()=>studio();
 const ACTS={
  'new-chat':()=>newChat(),
  'studio':()=>studio(),'studio-image':()=>studio('image'),'studio-video':()=>studio('video'),
- 'creations':async()=>{try{const j=await jget('/api/creations');const w=el('div');if(!j.items.length)w.textContent='Aucune création pour le moment. Lancez un agent du Studio 2D.';
-  j.items.forEach(a=>w.appendChild(el('button',{className:'row',onclick:()=>drawer(a.name,mediaBlock(a.url))},[(a.kind==='video'?'🎬 ':'🖼 ')+a.name])));drawer('Mes créations',w)}catch(e){drawer('Mes créations',err(e))}},
+ 'creations':async()=>{try{const j=await jget('/api/creations');const w=el('div');if(!j.items.length){w.textContent='Aucune création pour le moment. Lancez un agent du Studio 2D.';drawer('Mes créations',w);return}
+  const g=el('div',{className:'grid'});j.items.forEach((a,k)=>g.appendChild(el('button',{className:'card2',title:a.name,onclick:()=>openViewer(j.items,k)},[thumb(a),el('div',{className:'nm',textContent:(a.kind==='video'?'🎬 ':'🖼 ')+a.name.replace('.scene.json','')})])));
+  w.appendChild(el('small',{textContent:'Cliquez sur une création pour l’afficher en grand et la télécharger.'}));w.appendChild(g);drawer('Mes créations ('+j.items.length+')',w)}catch(e){drawer('Mes créations',err(e))}},
  'new-project':async()=>{const n=prompt('Nom du nouveau projet ?');if(!n)return;try{const j=await jpost('/api/newproject',{session_id:sid,name:n});status(j);thread.innerHTML='';add('a',j.message)}catch(e){alert(e.message)}},
  'new-file':async()=>{const n=prompt('Nom du fichier à créer (ex : notes.txt) ?');if(!n)return;try{const j=await jpost('/api/newfile',{session_id:sid,name:n});note(j.message);showFile(j.path)}catch(e){alert(e.message)}},
  'tpl':x=>{t.value=x.dataset.t;t.focus();t.setSelectionRange(t.value.indexOf('…'),t.value.indexOf('…')+1)},
@@ -297,5 +345,4 @@ async function loadPlugins(){try{const j=await jget('/api/plugins');const box=$(
  j.plugins.forEach(p=>{box.appendChild(el('div',{className:'lab',textContent:p.name}));p.commands.forEach(c=>box.appendChild(el('button',{textContent:'/'+c.name,title:c.description,onclick:()=>ACTS.plugin({dataset:{cmd:c.name}})})))});
  box.appendChild(el('button',{textContent:'Gérer les plug-ins…',onclick:()=>ACTS['plugins-info']()}))}catch(e){}}
 loadPlugins();
-if(location.hash==='#studio')studio();
 </script></body></html>

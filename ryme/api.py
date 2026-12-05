@@ -71,6 +71,28 @@ def search_project(s, q: str) -> list:
     return res
 
 
+def to_mp4(data: bytes) -> bytes:
+    """Convertit une vidéo WebM (enregistrée par le navigateur) en MP4 lisible partout. Nécessite ffmpeg."""
+    import subprocess
+    import tempfile
+    exe = config.ffmpeg_path()
+    if not exe:
+        raise ValueError("ffmpeg n'est pas installé : le MP4 n'est pas disponible (la vidéo WebM reste téléchargeable).")
+    if not data or len(data) > 150_000_000:
+        raise ValueError("Vidéo vide ou trop lourde.")
+    with tempfile.TemporaryDirectory() as d:
+        src, dst = os.path.join(d, "in.webm"), os.path.join(d, "out.mp4")
+        with open(src, "wb") as f:
+            f.write(data)
+        r = subprocess.run([exe, "-y", "-loglevel", "error", "-i", src, "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+                            "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:a", "aac", "-movflags", "+faststart", dst],
+                           capture_output=True, text=True, timeout=300)
+        if r.returncode != 0 or not os.path.exists(dst):
+            raise ValueError("La conversion en MP4 a échoué : " + (r.stderr or "")[-200:])
+        with open(dst, "rb") as f:
+            return f.read()
+
+
 def creations() -> list:
     return studio.creations()
 

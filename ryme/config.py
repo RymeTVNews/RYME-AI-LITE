@@ -40,6 +40,18 @@ def fast_prompt() -> str:
             "réponds seulement : « Passez en mode Agent (liste Mode, en haut de la page). »")
 
 
+def ffmpeg_path():
+    """ffmpeg (conversion des vidéos en MP4) : dans le PATH ou dans le dossier d'installation de winget."""
+    import glob
+    import shutil
+    p = shutil.which("ffmpeg")
+    if p:
+        return p
+    pat = os.path.join(os.getenv("LOCALAPPDATA", ""), "Microsoft", "WinGet", "Packages", "Gyan.FFmpeg*", "**", "ffmpeg.exe")
+    found = glob.glob(pat, recursive=True)
+    return found[0] if found else None
+
+
 def system_prompt(root: Path) -> str:
     tools = ("lire, chercher, créer et modifier des fichiers, lancer des commandes et du Python, "
              "chercher sur le web, lire une page web, tenir une liste de tâches"

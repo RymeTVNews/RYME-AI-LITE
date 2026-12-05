@@ -3,7 +3,7 @@ Tout est validé ici : jamais de script, jamais de lien externe. Le navigateur d
 import json
 import re
 import xml.etree.ElementTree as ET
-from . import config
+from . import config, tts
 
 MAX_SVG = 200_000
 SVG_NS = "http://www.w3.org/2000/svg"
@@ -80,7 +80,8 @@ _COLOR = re.compile(r"^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20})$")
 EXAMPLE = ('{"width":640,"height":360,"duration":5,"background":"#87ceeb","objects":['
            '{"type":"rect","x":320,"y":330,"w":640,"h":60,"fill":"#3a9d4f"},'
            '{"type":"circle","x":60,"y":120,"r":40,"fill":"#ffd400","anim":[{"prop":"x","from":60,"to":580,"start":0,"end":5,"ease":"inout"}]},'
-           '{"type":"text","x":320,"y":40,"text":"Bonjour","size":36,"fill":"#222","anim":[{"prop":"opacity","from":0,"to":1,"start":0,"end":2}]}]}')
+           '{"type":"text","x":320,"y":40,"text":"Bonjour","size":36,"fill":"#222","anim":[{"prop":"opacity","from":0,"to":1,"start":0,"end":2}]}],'
+           '"voice":"femme","narration":[{"text":"Bonjour ! Voici un soleil qui traverse le ciel.","start":0.5}]}')
 
 
 def _num(v, name, lo=-5000, hi=5000):
@@ -144,6 +145,19 @@ def clean_scene(scene) -> dict:
                 raise ValueError(f"Objet {i + 1} : ease = linear|in|out|inout ; loop = repeat|pingpong.")
             c["anim"].append({"prop": a["prop"], "from": f, "to": t, "start": st, "end": en, "ease": ease, "loop": "" if loop == "none" else loop})
         out["objects"].append(c)
+    nar = scene.get("narration") or []
+    if not isinstance(nar, list) or len(nar) > 12:
+        raise ValueError("« narration » doit être une liste de 12 phrases maximum : [{\"text\": \"...\", \"start\": 0.5}].")
+    out["narration"] = []
+    for x in nar:
+        if isinstance(x, str):
+            x = {"text": x}
+        if not isinstance(x, dict) or not str(x.get("text", "")).strip():
+            raise ValueError("Chaque phrase de « narration » doit avoir un « text » non vide.")
+        out["narration"].append({"text": " ".join(str(x["text"]).split())[:300], "start": _num(x.get("start", 0), "start", 0, 60)})
+    out["voice"] = str(scene.get("voice", "")).lower()
+    if out["voice"] not in ("", "femme", "homme"):
+        raise ValueError("« voice » doit être \"femme\" ou \"homme\".")
     return out
 
 
@@ -154,11 +168,33 @@ def save_image(svg: str, name: str) -> str:
     return n
 
 
-def save_video(scene, name: str) -> str:
+def save_video(scene, name: str):
+    """Enregistre la scène ; génère la voix (WAV) de chaque phrase. Renvoie (nom du fichier, remarques)."""
     clean = clean_scene(scene)
     n = slug(name, ".scene.json")
+    base, notes, audio, t, voice_ok = n[:-len(".scene.json")], [], [], 0.0, tts.available()
+    if clean["narration"] and not voice_ok:
+        notes.append("aucun moteur de voix disponible")
+    for i, line in enumerate(clean["narration"], 1):
+        url = dur = None
+        if voice_ok:
+            wav = config.IMAGES_DIR / f"{base}_voix{i}.wav"
+            try:
+                dur = tts.synthesize(line["text"], wav, clean["voice"])
+                url = f"/files/images/{wav.name}"
+            except tts.TtsError as e:
+                notes.append(str(e))
+                voice_ok = False
+        if dur is None:
+            dur = max(1.5, len(line["text"]) / 13.0)   # durée d'affichage des sous-titres sans voix
+        st = max(line["start"], t)
+        audio.append({"text": line["text"], "start": round(st, 2), "dur": round(dur, 2), "url": url})
+        t = st + dur + 0.3
+    if audio:
+        clean["audio"] = audio
+        clean["duration"] = round(min(60.0, max(clean["duration"], t + 0.4)), 2)
     (config.IMAGES_DIR / n).write_text(json.dumps(clean, ensure_ascii=False), encoding="utf-8")
-    return n
+    return n, notes
 
 
 def creations(limit: int = 60) -> list:

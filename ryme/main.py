@@ -1,8 +1,9 @@
 """Serveur local : http://127.0.0.1:8000"""
 import json
 from pathlib import Path
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from . import orchestrator, commands, attachments, api, config, router
@@ -104,7 +105,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return {"name": config.NAME, "model": config.MODEL}
+    return {"name": config.NAME, "model": config.MODEL, "ffmpeg": bool(config.ffmpeg_path())}
 
 
 @app.post("/chat")
@@ -174,6 +175,15 @@ def api_search(session_id: str = "default", q: str = "", scope: str = "project")
     if scope == "web":
         return {"results": _guard(lambda: api.search_web(q))}
     return {"results": api.search_project(_sess(session_id), q)}
+
+
+@app.post("/api/tomp4")
+async def tomp4(request: Request):
+    if request.headers.get("x-ryme") != "1":
+        raise HTTPException(status_code=403, detail="Requête refusée.")
+    data = await request.body()
+    mp4 = await run_in_threadpool(lambda: _guard(lambda: api.to_mp4(data)))
+    return Response(content=mp4, media_type="video/mp4", headers={"Content-Disposition": 'attachment; filename="video.mp4"'})
 
 
 @app.get("/api/creations")
