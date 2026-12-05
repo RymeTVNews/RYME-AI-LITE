@@ -8,6 +8,7 @@ class Session:
         self.auto_edits = False      # True : écrire/modifier des fichiers sans demander
         self.pending = None          # appels d'outils en attente d'autorisation
         self.tasks = ""
+        self.artifacts = []          # fichiers créés ou modifiés par l'IA
         self.history = []
         self.reset()
 

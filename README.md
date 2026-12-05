@@ -50,7 +50,36 @@ Le modèle voit le début du texte (6000 caractères en Lite) ; le texte complet
 - **Mémoire de conversation :** les vieux messages sont retirés automatiquement ; `/compact` résume la conversation.
 - **Commandes :** `/aide`, `/dossier`, `/init`, `/mode`, `/taches`, `/compact`, `/nouveau`.
 
-Limites honnêtes : sur un processeur, un modèle de 4 milliards de paramètres est lent et se trompe souvent dans les tâches en plusieurs étapes. Gardez les demandes petites, vérifiez ce qu'il propose avant d'autoriser, et ne l'utilisez pas sur des fichiers que vous n'avez pas sauvegardés. Les réponses ne s'affichent pas encore mot par mot.
+- **Réponses en continu :** le texte s'affiche mot par mot ; le bouton **Arrêter** (à la place d'Envoyer pendant la génération) interrompt la réponse.
+
+Limites honnêtes : sur un processeur, un modèle de 4 milliards de paramètres est lent et se trompe souvent dans les tâches en plusieurs étapes. Gardez les demandes petites, vérifiez ce qu'il propose avant d'autoriser, et ne l'utilisez pas sur des fichiers que vous n'avez pas sauvegardés.
+
+## Menu à gauche
+
+| Groupe | Contenu |
+|---|---|
+| ✚ **Créer** | Nouvelle conversation, nouveau projet (dossier + `RYME.md`), nouveau fichier, et des modèles de demandes : page web, script Python, document, tableau CSV |
+| 🔍 **Rechercher** | Dans les fichiers du projet, dans la conversation, sur le web |
+| 📁 **Projet** | Changer de dossier de travail, explorer les fichiers (aperçu, téléchargement), instructions `RYME.md`, importer un fichier |
+| 🧩 **Artéfacts** | Les fichiers créés ou modifiés par RYME, avec aperçu (les pages HTML s'affichent dans un cadre isolé, scripts désactivés sauf demande) |
+| 🔌 **Plug-ins** | Les commandes ajoutées par les plug-ins (`/relire`, `/expliquer`, `/tests`, `/corriger`, `/commit`, `/resumer`, `/traduire`, `/ameliorer`, `/bilan`, `/todo`) |
+
+## Plug-ins
+
+Un plug-in est un dossier contenant un fichier `plugin.json`, rangé dans `RYME_workspace\plugins`. Il ajoute des commandes `/` qui préparent une demande :
+
+```json
+{
+  "name": "Mon plug-in",
+  "description": "Ce que fait le plug-in",
+  "commands": [
+    {"name": "bonjour", "description": "Dire bonjour", "default": "le monde",
+     "prompt": "Dis bonjour de façon amusante à : {args}"}
+  ]
+}
+```
+
+`{args}` est remplacé par ce que vous tapez après la commande (`/bonjour Marie`), ou par `default` si vous n'écrivez rien. Un plug-in ne contient **aucun code** : il ne peut rien exécuter lui-même, et les autorisations habituelles s'appliquent. Le bouton « Créer un plug-in d'exemple » du menu en crée un pour vous.
 
 ## Mettre à jour
 

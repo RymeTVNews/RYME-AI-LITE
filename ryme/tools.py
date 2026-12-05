@@ -37,6 +37,11 @@ def _walk(root):
             yield os.path.join(d, f)
 
 
+def _track(s, p, action):
+    rel = os.path.relpath(p, s.root.resolve()).replace("\\", "/")
+    s.artifacts = [a for a in s.artifacts if a["path"] != rel] + [{"path": rel, "action": action}]
+
+
 def list_files(s, path="."):
     p = _safe(s, path)
     if not p.exists():
@@ -61,8 +66,10 @@ def read_file(s, path, start_line=1, max_lines=200):
 
 def write_file(s, path, content):
     p = _safe(s, path)
+    existed = p.exists()
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(content, encoding="utf-8")
+    _track(s, p, "modifié" if existed else "créé")
     return f"Écrit {len(content)} caractères dans {path}."
 
 
@@ -77,6 +84,7 @@ def edit_file(s, path, old, new):
     if n > 1:
         return f"Le texte apparaît {n} fois : donnez plus de contexte pour qu'il soit unique."
     p.write_text(text.replace(old, new, 1), encoding="utf-8")
+    _track(s, p, "modifié")
     return f"Modifié : {path}"
 
 

@@ -1,6 +1,6 @@
 """Commandes commençant par / (comme dans Claude Code)."""
 from pathlib import Path
-from . import config, orchestrator
+from . import config, orchestrator, plugins
 
 AIDE = """Commandes disponibles :
 /aide : cette liste
@@ -10,6 +10,8 @@ AIDE = """Commandes disponibles :
 /taches : affiche la liste des tâches en cours
 /compact : résume la conversation pour libérer de la mémoire
 /nouveau : efface la conversation
+
+{plugins}
 
 Autorisations : écrire ou modifier un fichier demande votre accord (sauf /mode auto) ; lancer une commande ou du Python demande toujours votre accord."""
 
@@ -26,7 +28,8 @@ def handle(s, text: str):
     parts = text.strip().split(None, 1)
     cmd, arg = parts[0].lower(), (parts[1].strip() if len(parts) > 1 else "")
     if cmd == "/aide":
-        return {"reply": AIDE}
+        lines = [f"/{c['name']} : {c['description']}" for p in plugins.load_all() for c in p["commands"]]
+        return {"reply": AIDE.replace("{plugins}", "Commandes des plug-ins :\n" + "\n".join(lines) if lines else "")}
     if cmd == "/dossier":
         if not arg:
             return {"reply": f"Dossier de travail : {s.root}"}
@@ -59,4 +62,7 @@ def handle(s, text: str):
     if cmd in ("/nouveau", "/clear"):
         s.reset()
         return {"reply": "Nouvelle conversation."}
+    plug = plugins.find_command(cmd)
+    if plug:
+        return {"prompt": plugins.expand(plug, arg)}
     return None

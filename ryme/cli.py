@@ -11,7 +11,9 @@ if __name__ == "__main__":
             break
         if not q:
             continue
-        out = (commands.handle(s, q) if q.startswith("/") else None) or orchestrator.run(s, q)
+        out = commands.handle(s, q) if q.startswith("/") else None
+        if out is None or "prompt" in out:
+            out = orchestrator.run(s, out["prompt"] if out else q)
         while out.get("pending"):
             print("\nRYME demande l'autorisation :")
             for it in out["pending"]:
