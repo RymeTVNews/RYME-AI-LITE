@@ -40,6 +40,7 @@ Le premier message est lent (chargement du modèle). Pour arrêter, fermez la fe
 - Bouton **🎨 Studio 2D** (en haut de la page), raccourci bureau **RYME Studio 2D** ou `LANCER_STUDIO_2D.bat` (ouvre directement le Studio).
 - Décrivez votre idée, puis **Lancer l'agent Image** ou **Lancer l'agent Vidéo** (ou tapez `/image …`, `/video …`).
 - Vous pouvez aussi écrire simplement « dessine un chat orange » ou « fais une vidéo d'une fusée » : RYME lance tout seul l'agent Image ou Vidéo (sans recherche web). Réglages : `RYME_STUDIO_MODEL`, `RYME_STUDIO_TOKENS`.
+- Image jointe (📎) + « transforme cet avatar en dessin 2D » : RYME décrit votre image avec le petit modèle de vision `moondream` (installé par l'installateur) puis dessine à partir de cette description. Ce n'est pas une copie fidèle : le dessin est une interprétation.
 - **Image 2D** : dessin vectoriel SVG (logo, illustration, affiche), téléchargeable en SVG ou PNG.
 - **Vidéo 2D** : animation courte (formes, texte, mouvements), **racontée par une voix** (voix française de Windows, hors ligne) avec sous-titres. Téléchargeable en **WebM** (avec la voix ; lecteur VLC, Chrome, Edge) et en **MP4** (lisible partout, grâce à FFmpeg installé automatiquement).
 - Si aucune voix française n'est installée dans Windows (Paramètres > Heure et langue > Voix), la vidéo est muette avec sous-titres : RYME le signale.

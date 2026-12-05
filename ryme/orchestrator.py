@@ -5,7 +5,12 @@ import time
 import httpx
 from . import research, config, tools, studio
 
-_THINK = re.compile(r"<think>.*?</think>", re.S)
+def _clean(text: str) -> str:
+    """Retire la « réflexion » de qwen3 : <think>…</think>, bloc non fermé, ou réflexion suivie d'un </think> orphelin."""
+    text = re.sub(r"<think>.*?(?:</think>|$)", "", text or "", flags=re.S)
+    if "</think>" in text:
+        text = text.split("</think>")[-1]
+    return text.strip()
 
 
 class OllamaError(Exception):
@@ -51,6 +56,9 @@ class _ThinkFilter:
 
 def _payload(messages: list, with_tools: bool, stream: bool, model: str = None, num_ctx: int = None, max_tokens: int = None) -> dict:
     model = model or config.MODEL
+    if model.startswith("qwen3") and not config.THINK and messages and messages[0].get("role") == "system" \
+            and "/no_think" not in messages[0].get("content", ""):
+        messages = [dict(messages[0], content=messages[0]["content"] + " /no_think")] + list(messages[1:])
     p = {"model": model, "messages": messages, "stream": stream, "keep_alive": config.KEEP_ALIVE,
          "options": {"num_ctx": num_ctx or config.NUM_CTX, "num_predict": max_tokens or config.MAX_TOKENS}}
     if with_tools:
@@ -119,7 +127,7 @@ def compact(s) -> str:
     """Résume la conversation pour libérer de la mémoire (comme /compact de Claude Code)."""
     msgs = s.history + [{"role": "user", "content":
                          "Résume cette conversation en 8 lignes maximum : demande, décisions, fichiers touchés, ce qui reste à faire."}]
-    summary = _THINK.sub("", _chat(msgs, with_tools=False).get("content", "")).strip()
+    summary = _clean(_chat(msgs, with_tools=False).get("content", "")).strip()
     s.history = [s.history[0],
                  {"role": "user", "content": "Résumé de la conversation précédente :\n" + summary},
                  {"role": "assistant", "content": "Compris, je continue à partir de ce résumé."}]
@@ -160,7 +168,7 @@ def _loop_gen(s, images: list):
                     msg = val
             s.history.append(msg)
             calls = msg.get("tool_calls") or []
-            reply = _THINK.sub("", msg.get("content", "") or "").strip()
+            reply = _clean(msg.get("content", "") or "").strip()
             if not calls:
                 yield _done(reply, images, emitted)
                 return
@@ -232,7 +240,7 @@ def fast_stream(s, user_message: str):
                 yield {"type": "token", "text": val}
             else:
                 msg = val
-        reply = _THINK.sub("", msg.get("content", "") or "").strip()
+        reply = _clean(msg.get("content", "") or "").strip()
         s.history.append({"role": "assistant", "content": reply})
         yield _done(reply, [], emitted, mode="rapide")
     except httpx.ConnectError:
@@ -246,11 +254,14 @@ def fast_stream(s, user_message: str):
 def studio_stream(s, kind: str, desc: str):
     """Agent Image / Vidéo 2D : le modèle écrit directement le SVG (ou la scène JSON), RYME l'extrait, le vérifie et l'enregistre.
     Beaucoup plus fiable pour un petit modèle que de passer le code dans un appel d'outil."""
-    desc = " ".join((desc or "").split())[:400] or ("un paysage de montagne" if kind == "image" else "un soleil qui se lève")
+    desc = " ".join((desc or "").split())[:1100] or ("un paysage de montagne" if kind == "image" else "un soleil qui se lève")
     s.history.append({"role": "user", "content": desc})
     model = config.STUDIO_MODEL or config.MODEL
     system = studio.SVG_SYSTEM if kind == "image" else studio.SCENE_SYSTEM
     msgs = [{"role": "system", "content": system}, {"role": "user", "content": "Sujet : " + desc}]
+    if getattr(s, "studio_note", ""):
+        yield {"type": "note", "text": s.studio_note}
+        s.studio_note = ""
     yield {"type": "tool", "name": "agent image 2D" if kind == "image" else "agent vidéo 2D",
            "text": "dessin en cours (1 à 5 minutes sur ce PC)"}
     fail = ""
@@ -259,7 +270,7 @@ def studio_stream(s, kind: str, desc: str):
             text = ""
             for ev, val in _chat_stream(msgs, model=model, with_tools=False, num_ctx=3072, max_tokens=config.STUDIO_TOKENS):
                 if ev == "message":
-                    text = _THINK.sub("", val.get("content", "") or "")
+                    text = _clean(val.get("content", "") or "")
             try:
                 if kind == "image":
                     name = studio.save_image(studio.repair_svg(text), desc[:30])

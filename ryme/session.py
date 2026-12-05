@@ -6,6 +6,7 @@ class Session:
     def __init__(self):
         self.root = config.WORKSPACE
         self.auto_edits = False      # True : écrire/modifier des fichiers sans demander
+        self.studio_note = ""        # remarque à afficher avant une création (ex. image jointe non analysée)
         self.web = True              # recherche web automatique avant de répondre
         self.mode = "auto"           # auto | rapide | agent
         self.fast_note = False       # avertissement « modèle rapide absent » déjà donné

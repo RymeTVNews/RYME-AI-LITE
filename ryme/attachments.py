@@ -13,6 +13,26 @@ def _safe_name(name: str) -> str:
     return base or "fichier"
 
 
+def reference_text(files: list[dict], limit: int = 700):
+    """Décrit les fichiers joints pour servir de référence à une création d'image/vidéo.
+    Renvoie (texte utile ou "", remarque pour l'utilisateur ou "")."""
+    parts, note = [], ""
+    for f in files[:MAX_FILES]:
+        name = _safe_name(f.get("name", ""))
+        try:
+            data = base64.b64decode(f.get("data", ""), validate=False)
+        except (binascii.Error, ValueError):
+            continue
+        if not data or len(data) > config.MAX_UPLOAD_BYTES:
+            continue
+        text = extract.extract(name, data, vision.describe).strip()
+        if text.startswith("(") and text.endswith(")"):
+            note = "Image jointe non analysée : " + text.strip("()")
+        elif text:
+            parts.append(text[:limit])
+    return "\n".join(parts)[:limit], note
+
+
 def build_message(s, files: list[dict], question: str) -> str:
     """Renvoie le message à donner au modèle : fichiers joints (texte extrait) + question."""
     if not files:

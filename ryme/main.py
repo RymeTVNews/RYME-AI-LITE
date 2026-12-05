@@ -72,13 +72,17 @@ def _prepare(s: Session, m: Msg):
     if m.mode in ("auto", "rapide", "agent"):
         s.mode = m.mode
     text = m.message.strip()
-    if not m.files:
-        sr = router.studio_request(text)
-        cmd = re.match(r"^/(image|vid[ée]o)\b\s*(.*)$", text, re.I | re.S)
-        if cmd:
-            sr = ("image" if cmd.group(1).lower() == "image" else "video", cmd.group(2).strip())
-        if sr:
-            return None, sr[1], "studio-" + sr[0]
+    sr = router.studio_request(text)
+    cmd = re.match(r"^/(image|vid[ée]o)\b\s*(.*)$", text, re.I | re.S)
+    if cmd:
+        sr = ("image" if cmd.group(1).lower() == "image" else "video", cmd.group(2).strip())
+    if sr:
+        desc, s.studio_note = sr[1], ""
+        if m.files:   # fichier joint = référence : on le décrit puis on crée à partir de la description
+            ref, s.studio_note = attachments.reference_text([f.model_dump() for f in m.files])
+            if ref:
+                desc = (desc[:350] + " | Référence (image jointe) : " + ref)[:1100]
+        return None, desc, "studio-" + sr[0]
     if text.startswith("/") and not m.files:
         out = commands.handle(s, text)
         if out is not None:

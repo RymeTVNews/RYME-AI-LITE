@@ -78,6 +78,9 @@ if ($Lite) {
     Say "Telechargement du petit modele rapide (environ 1,4 Go)"
     & $ollama pull qwen3:1.7b
     if ($LASTEXITCODE -ne 0) { Write-Host "(modele rapide non installe : RYME utilisera le modele principal)" -ForegroundColor Yellow }
+    Say "Telechargement du modele de vision (environ 1,7 Go) : permet de partir d'une image jointe"
+    & $ollama pull moondream
+    if ($LASTEXITCODE -ne 0) { Write-Host "(modele de vision non installe : les images jointes ne seront pas decrites)" -ForegroundColor Yellow }
 }
 
 # 5. ComfyUI (images) - ignore en mode Lite
