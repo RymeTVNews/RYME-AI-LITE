@@ -24,6 +24,13 @@ MODES (liste "Mode" en haut de la page)
 - Commandes : /rapide, /agent, /auto. RYME repond en francais, de facon courte.
 - Si le petit modele manque : ouvrez cmd et tapez  ollama pull qwen3:1.7b
 
+STUDIO 2D (images et videos)
+- Cliquez sur le bouton bleu "Studio 2D" en haut de la page (ou sur le raccourci "RYME Studio 2D" du bureau).
+- Ecrivez ce que vous voulez, puis cliquez sur "Lancer l'agent Image" ou "Lancer l'agent Video".
+- Image : dessin vectoriel (SVG), a telecharger en SVG ou PNG.
+- Video : animation 2D courte, a enregistrer en WebM (lisible avec VLC, Chrome ou Edge).
+- Ce sont des dessins simples, pas des photos. Comptez 1 a 3 minutes de calcul.
+
 CE QUE RYME AI SAIT FAIRE
 - Discuter, expliquer, ecrire, corriger du code.
 - Chercher sur le web et lire une page web.

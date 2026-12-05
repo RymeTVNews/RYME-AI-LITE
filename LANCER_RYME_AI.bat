@@ -13,7 +13,8 @@ timeout /t 4 >nul
 
 if exist "ComfyUI_windows_portable\python_embeded\python.exe" start "ComfyUI (images)" /min /d "%~dp0ComfyUI_windows_portable" python_embeded\python.exe -s ComfyUI\main.py --windows-standalone-build --disable-auto-launch
 
-start "" cmd /c "timeout /t 6 >nul & start http://127.0.0.1:8000"
+if not defined RYME_PAGE set "RYME_PAGE=http://127.0.0.1:8000"
+start "" cmd /c "timeout /t 6 >nul & start %RYME_PAGE%"
 echo RYME AI demarre sur http://127.0.0.1:8000
 ".venv\Scripts\python.exe" -m uvicorn ryme.main:app --host 127.0.0.1 --port 8000
 pause

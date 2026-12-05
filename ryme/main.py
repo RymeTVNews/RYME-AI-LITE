@@ -176,6 +176,11 @@ def api_search(session_id: str = "default", q: str = "", scope: str = "project")
     return {"results": api.search_project(_sess(session_id), q)}
 
 
+@app.get("/api/creations")
+def creations():
+    return {"items": api.creations()}
+
+
 @app.get("/api/artifacts")
 def api_artifacts(session_id: str = "default"):
     return {"items": api.artifacts(_sess(session_id))}

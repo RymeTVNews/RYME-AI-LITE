@@ -36,6 +36,14 @@ Le premier message est lent (chargement du modèle). Pour arrêter, fermez la fe
 - RYME répond toujours en français, en 1 à 3 phrases. Réglages : `RYME_FAST_MODEL`, `RYME_MAX_TOKENS`, `RYME_KEEP_ALIVE`.
 - Interface claire (fond blanc), réponses mises en forme (titres, listes, tableaux, code avec bouton « Copier »).
 
+## Studio 2D : images et vidéos
+- Bouton **🎨 Studio 2D** (en haut de la page), raccourci bureau **RYME Studio 2D** ou `LANCER_STUDIO_2D.bat` (ouvre directement le Studio).
+- Décrivez votre idée, puis **Lancer l'agent Image** ou **Lancer l'agent Vidéo** (ou tapez `/image …`, `/video …`).
+- **Image 2D** : dessin vectoriel SVG (logo, illustration, affiche), téléchargeable en SVG ou PNG.
+- **Vidéo 2D** : animation courte (formes, texte, mouvements) dessinée par le navigateur et enregistrée en **WebM** (lecteur VLC, Chrome, Edge ; pas Windows Media Player).
+- Rien n'est envoyé sur internet. Sur un PC sans carte graphique, comptez 1 à 3 minutes. Les créations sont dans `RYME_workspace\images` et dans « Mes créations ».
+- Ce ne sont pas des images photo-réalistes : ce sont des dessins simples. Les formes sont générées par le modèle ; le résultat dépend de sa qualité.
+
 ## Importer des fichiers (tous types)
 
 Le bouton 📎 (ou le glisser-déposer) ajoute jusqu'à 5 fichiers de 15 Mo maximum :

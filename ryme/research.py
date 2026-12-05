@@ -10,7 +10,7 @@ _LOCAL = re.compile(r"(\[Fichier joint|\b[\w-]+\.(py|js|ts|html?|css|json|txt|md
 
 def should_search(text: str) -> bool:
     t = (text or "").strip()
-    if not config.AUTO_SEARCH or len(t) < 8 or t.startswith("/") or _SKIP.match(t):
+    if not config.AUTO_SEARCH or t.startswith("[Studio") or len(t) < 8 or t.startswith("/") or _SKIP.match(t):
         return False
     return not _LOCAL.search(t)
 

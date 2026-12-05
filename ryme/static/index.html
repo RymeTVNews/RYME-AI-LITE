@@ -62,6 +62,11 @@ textarea:focus{outline:2px solid #c5cdf0}
 #dbody img{max-width:100%;border-radius:8px}#dbody .act{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 #dbody .act button,#dbody .act a{background:#e9ecf3;color:#1f2430;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none;font-size:13px}
 #dbody ul{list-style:none;margin:0;padding-left:14px}#dbody ul.top{padding-left:0}
+#studioBtn{background:#2f4bd8!important;color:#fff!important}#studioBtn:hover{background:#2540b8!important}
+.media{margin-top:10px}.media img,.media canvas{max-width:100%;border-radius:10px;border:1px solid #e3e6ec;display:block;background:#fff}
+.media .act{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.media .act button,.media .act a{background:#eef0f5;color:#1f2430;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none;font-size:13px}
+#dbody textarea{width:100%;height:90px;margin:8px 0;padding:8px;border:1px solid #cfd5e2;border-radius:8px}
+#dbody .act button.big{background:#2f4bd8;color:#fff;padding:12px 16px;font-size:15px;border-radius:10px;flex:1}
 button:disabled{opacity:.5;cursor:wait}
 </style></head><body>
 <nav id="side">
@@ -75,6 +80,12 @@ button:disabled{opacity:.5;cursor:wait}
 <button data-act="tpl" data-t="Écris un script Python qui : … Enregistre-le dans le fichier script.py.">Script Python</button>
 <button data-act="tpl" data-t="Rédige un document sur : … Enregistre-le dans le fichier document.md.">Document texte</button>
 <button data-act="tpl" data-t="Crée un tableau CSV avec les colonnes … et 10 lignes d'exemple. Enregistre-le dans le fichier tableau.csv.">Tableau CSV</button>
+</div></details>
+<details><summary>🎨 Studio 2D</summary><div class="items">
+<button data-act="studio">Lancer le Studio…</button>
+<button data-act="studio-image">Agent Image 2D</button>
+<button data-act="studio-video">Agent Vidéo 2D</button>
+<button data-act="creations">Mes créations</button>
 </div></details>
 <details><summary>🔍 Rechercher</summary><div class="items">
 <button data-act="search-project">Dans le projet…</button>
@@ -95,7 +106,7 @@ button:disabled{opacity:.5;cursor:wait}
 </div></details>
 </nav>
 <div id="main">
-<header><h1 id="name">RYME AI</h1><span class="sp"></span>
+<header><h1 id="name">RYME AI</h1><button id="studioBtn" title="Créer des images et des vidéos 2D">🎨 Studio 2D</button><span class="sp"></span>
 <label>Mode <select id="mode" title="Auto : rapide pour discuter, agent dès qu'il faut des fichiers, le web ou des commandes"><option value="auto">Auto</option><option value="rapide">⚡ Rapide</option><option value="agent">🛠 Agent</option></select></label>
 <label title="RYME cherche sur internet avant de répondre aux questions"><input type="checkbox" id="web" checked> Recherche web</label>
 <label title="Sinon, RYME demande votre accord avant d'écrire ou de modifier un fichier"><input type="checkbox" id="auto"> Modifier mes fichiers sans demander</label>
@@ -140,9 +151,51 @@ function md(src){const root=document.createDocumentFragment(),L=String(src).repl
   if(!par.length){par.push(L[i++])}
   const p=el('p');par.forEach((x,k)=>{if(k)p.appendChild(el('br'));inl(p,x)});root.appendChild(p)}
  return root}
-function setMd(node,raw){node.dataset.raw=raw;node.querySelectorAll(':scope>:not(img)').forEach(n=>n.remove());node.insertBefore(md(raw),node.firstChild)}
+function setMd(node,raw){node.dataset.raw=raw;node.querySelectorAll(':scope>:not(.media)').forEach(n=>n.remove());node.insertBefore(md(raw),node.firstChild)}
 fetch('/health').then(r=>r.json()).then(j=>{document.title=j.name;$('name').textContent=j.name;$('brand').textContent=j.name}).catch(()=>{});
-function add(cls,txt,imgs){const d=el('div',{className:'m '+cls});if(cls==='u')d.textContent=txt;else if(txt)setMd(d,txt);(imgs||[]).forEach(u=>d.appendChild(el('img',{src:u})));thread.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+/* ---- Studio 2D : lecteur de scènes vidéo (dessinées par le navigateur) ---- */
+const EASE={linear:p=>p,in:p=>p*p,out:p=>1-(1-p)*(1-p),inout:p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2};
+function pc(c){let m=/^#([0-9a-f]{3})$/i.exec(c);if(m)c='#'+[...m[1]].map(x=>x+x).join('');m=/^#([0-9a-f]{6})/i.exec(c);return m?[0,2,4].map(i=>parseInt(m[1].substr(i,2),16)):null}
+function lerpColor(a,b,p){const x=pc(a),y=pc(b);if(!x||!y)return p<1?a:b;return 'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*p)).join(',')+')'}
+function val(o,prop,t){const as=(o.anim||[]).filter(a=>a.prop===prop).sort((a,b)=>a.start-b.start);if(!as.length)return o[prop];
+ let a=as[0];for(const x of as)if(x.start<=t)a=x;let u=(t-a.start)/(a.end-a.start);if(u<0)u=0;
+ if(a.loop==='repeat')u=u-Math.floor(u);else if(a.loop==='pingpong'){u=u%2;if(u>1)u=2-u}else if(u>1)u=1;
+ u=(EASE[a.ease]||EASE.linear)(u);return typeof a.from==='string'?lerpColor(a.from,a.to,u):a.from+(a.to-a.from)*u}
+function drawScene(ctx,sc,t){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.fillStyle=sc.background;ctx.fillRect(0,0,sc.width,sc.height);
+ for(const o of sc.objects){const g=p=>val(o,p,t),x=g('x')||0,y=g('y')||0,op=g('opacity'),k=g('scale'),rot=g('rotation')||0,fill=g('fill'),stroke=g('stroke');
+  ctx.save();ctx.globalAlpha=op===undefined?1:Math.max(0,Math.min(1,op));ctx.translate(x,y);ctx.rotate(rot*Math.PI/180);const kk=k===undefined?1:k;ctx.scale(kk,kk);
+  ctx.lineWidth=o.lineWidth||2;ctx.fillStyle=fill||'#000';ctx.strokeStyle=stroke||fill||'#000';
+  const w=g('w')||50,h=g('h')||50,r=Math.max(0,g('r')||25),paint=()=>{if(fill||!stroke)ctx.fill();if(stroke)ctx.stroke()};
+  if(o.type==='rect'){ctx.beginPath();ctx.rect(-w/2,-h/2,w,h);paint()}
+  else if(o.type==='circle'){ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);paint()}
+  else if(o.type==='ellipse'){ctx.beginPath();ctx.ellipse(0,0,Math.abs(w/2),Math.abs(h/2),0,0,Math.PI*2);paint()}
+  else if(o.type==='triangle'){ctx.beginPath();ctx.moveTo(0,-h/2);ctx.lineTo(w/2,h/2);ctx.lineTo(-w/2,h/2);ctx.closePath();paint()}
+  else if(o.type==='line'){const x2=g('x2'),y2=g('y2');ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo((x2===undefined?x+50:x2)-x,(y2===undefined?y:y2)-y);ctx.stroke()}
+  else if(o.type==='text'){ctx.font=(g('size')||24)+'px Segoe UI,Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';if(fill||!stroke)ctx.fillText(o.text||'',0,0);if(stroke)ctx.strokeText(o.text||'',0,0)}
+  ctx.restore()}}
+function dl(href,name){const a=el('a',{href,download:name});document.body.appendChild(a);a.click();a.remove()}
+function videoBlock(url){const w=el('div',{className:'media vid'}),cv=el('canvas'),bar=el('div',{className:'act'});w.appendChild(cv);w.appendChild(bar);
+ fetch(url).then(r=>r.json()).then(sc=>{cv.width=sc.width;cv.height=sc.height;const ctx=cv.getContext('2d');w._scene=sc;w._cv=cv;
+  let playing=true,t0=performance.now(),off=0,rec=null,rt0=0;
+  const frame=now=>{if(!w.isConnected&&now-t0>200)return;let tt;
+   if(rec)tt=Math.min(sc.duration,(now-rt0)/1000);else tt=playing?((now-t0)/1000+off)%sc.duration:off%sc.duration;
+   drawScene(ctx,sc,tt);if(rec&&tt>=sc.duration){const r=rec;rec=null;setTimeout(()=>r.stop(),150)}requestAnimationFrame(frame)};
+  requestAnimationFrame(frame);
+  const pb=el('button',{textContent:'⏸ Pause',onclick:()=>{const n=performance.now();if(playing){off=((n-t0)/1000+off)%sc.duration;playing=false;pb.textContent='▶ Lire'}else{t0=n;playing=true;pb.textContent='⏸ Pause'}}});bar.appendChild(pb);
+  const mt=window.MediaRecorder&&['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+  if(mt){const rb=el('button',{textContent:'⬇ Enregistrer la vidéo (WebM)',onclick:()=>{rb.disabled=true;rb.textContent='Enregistrement… ('+Math.round(sc.duration)+' s)';
+    const chunks=[],r=new MediaRecorder(cv.captureStream(sc.fps||30),{mimeType:mt});r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    r.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'});w._blob=blob;dl(URL.createObjectURL(blob),url.split('/').pop().replace('.scene.json','')+'.webm');rb.disabled=false;rb.textContent='⬇ Enregistrer la vidéo (WebM)'};
+    r.start();rt0=performance.now();rec=r}});bar.appendChild(rb)}
+  bar.appendChild(el('a',{href:url,download:url.split('/').pop(),textContent:'Projet (.json)'}))
+ }).catch(()=>{w.textContent='Vidéo illisible.'});return w}
+function imageBlock(url){const w=el('div',{className:'media'}),img=el('img',{src:url,alt:'Image créée'}),bar=el('div',{className:'act'}),name=url.split('/').pop();w.appendChild(img);w.appendChild(bar);
+ bar.appendChild(el('a',{href:url,download:name,textContent:'Télécharger'}));
+ if(/\.svg$/i.test(url))bar.appendChild(el('button',{textContent:'Télécharger en PNG',onclick:()=>{const run=()=>{const iw=img.naturalWidth||800,ih=img.naturalHeight||600,s=Math.min(2,1600/iw),c=el('canvas');c.width=Math.round(iw*s);c.height=Math.round(ih*s);
+   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>dl(URL.createObjectURL(b),name.replace(/\.svg$/i,'.png')))};img.complete?run():img.onload=run}}));
+ return w}
+function mediaBlock(u){return /\.scene\.json$/i.test(u)?videoBlock(u):imageBlock(u)}
+function add(cls,txt,imgs){const d=el('div',{className:'m '+cls});if(cls==='u')d.textContent=txt;else if(txt)setMd(d,txt);(imgs||[]).forEach(u=>d.appendChild(mediaBlock(u)));thread.appendChild(d);log.scrollTop=log.scrollHeight;return d}
 function note(txt){const d=el('div',{className:'note',textContent:txt});thread.appendChild(d);log.scrollTop=log.scrollHeight;return d}
 function renderChips(){const c=$('chips');c.innerHTML='';attached.forEach((a,i)=>{const s=el('span',{className:'chip',textContent:'📎 '+a.name});s.appendChild(el('b',{textContent:'×',onclick:()=>{attached.splice(i,1);renderChips()}}));c.appendChild(s)})}
 function addFiles(list){for(const f of list){if(attached.length>=5){alert('5 fichiers maximum');break}if(f.size>15000000){alert(f.name+' : trop gros (15 Mo maximum)');continue}
@@ -206,8 +259,18 @@ function treeList(path){const ul=el('ul',{className:path?'':'top'});
    else li.appendChild(el('button',{className:'row',textContent:'📄 '+en.name,onclick:()=>showFile(full)}));ul.appendChild(li)})}).catch(e=>ul.appendChild(err(e)));return ul}
 function searchPanel(title,ph,run){const inp=el('input',{type:'text',placeholder:ph}),out=el('div');
  inp.addEventListener('keydown',async e=>{if(e.key!=='Enter')return;out.textContent='Recherche…';try{out.innerHTML='';await run(inp.value,out)}catch(x){out.innerHTML='';out.appendChild(err(x))}});drawer(title,inp,out);inp.focus()}
+function studio(focus){const ta=el('textarea',{placeholder:'Décrivez ce que vous voulez. Exemples : un chat orange sur un canapé · une fusée qui décolle avec des étoiles'});
+ const go=cmd=>{const q=ta.value.trim();if(!q){ta.focus();return}if(ctrl){note('Attendez la fin de la réponse en cours (ou cliquez sur Arrêter).');return}$('drawer').classList.remove('open');t.value='/'+cmd+' '+q;send()};
+ drawer('🎨 Studio 2D',el('div',{textContent:'1. Décrivez votre idée. 2. Lancez un agent.'}),ta,
+  el('div',{className:'act'},[el('button',{className:'big',textContent:'🖼 Lancer l’agent Image',onclick:()=>go('image')}),el('button',{className:'big',textContent:'🎬 Lancer l’agent Vidéo',onclick:()=>go('video')})]),
+  el('small',{textContent:'Image = dessin vectoriel (SVG, téléchargeable en PNG). Vidéo = animation 2D courte, enregistrable en WebM. Tout se fait sur votre ordinateur ; comptez 1 à 3 minutes.'}));
+ if(focus==='image')ta.placeholder='Décrivez l’image à dessiner…';if(focus==='video')ta.placeholder='Décrivez l’animation à créer…';ta.focus()}
+$('studioBtn').onclick=()=>studio();
 const ACTS={
  'new-chat':()=>newChat(),
+ 'studio':()=>studio(),'studio-image':()=>studio('image'),'studio-video':()=>studio('video'),
+ 'creations':async()=>{try{const j=await jget('/api/creations');const w=el('div');if(!j.items.length)w.textContent='Aucune création pour le moment. Lancez un agent du Studio 2D.';
+  j.items.forEach(a=>w.appendChild(el('button',{className:'row',onclick:()=>drawer(a.name,mediaBlock(a.url))},[(a.kind==='video'?'🎬 ':'🖼 ')+a.name])));drawer('Mes créations',w)}catch(e){drawer('Mes créations',err(e))}},
  'new-project':async()=>{const n=prompt('Nom du nouveau projet ?');if(!n)return;try{const j=await jpost('/api/newproject',{session_id:sid,name:n});status(j);thread.innerHTML='';add('a',j.message)}catch(e){alert(e.message)}},
  'new-file':async()=>{const n=prompt('Nom du fichier à créer (ex : notes.txt) ?');if(!n)return;try{const j=await jpost('/api/newfile',{session_id:sid,name:n});note(j.message);showFile(j.path)}catch(e){alert(e.message)}},
  'tpl':x=>{t.value=x.dataset.t;t.focus();t.setSelectionRange(t.value.indexOf('…'),t.value.indexOf('…')+1)},
@@ -234,4 +297,5 @@ async function loadPlugins(){try{const j=await jget('/api/plugins');const box=$(
  j.plugins.forEach(p=>{box.appendChild(el('div',{className:'lab',textContent:p.name}));p.commands.forEach(c=>box.appendChild(el('button',{textContent:'/'+c.name,title:c.description,onclick:()=>ACTS.plugin({dataset:{cmd:c.name}})})))});
  box.appendChild(el('button',{textContent:'Gérer les plug-ins…',onclick:()=>ACTS['plugins-info']()}))}catch(e){}}
 loadPlugins();
+if(location.hash==='#studio')studio();
 </script></body></html>

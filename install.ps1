@@ -106,8 +106,12 @@ $lnk = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) (
 $lnk.TargetPath = Join-Path $PSScriptRoot "LANCER_RYME_AI.bat"
 $lnk.WorkingDirectory = $PSScriptRoot
 $lnk.Save()
+$lnk2 = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "RYME Studio 2D.lnk"))
+$lnk2.TargetPath = Join-Path $PSScriptRoot "LANCER_STUDIO_2D.bat"
+$lnk2.WorkingDirectory = $PSScriptRoot
+$lnk2.Save()
 
 Write-Host "`nINSTALLATION TERMINEE." -ForegroundColor Green
-Write-Host "Double-cliquez sur le raccourci RYME AI (LITE) sur votre bureau (ou LANCER_RYME_AI.bat) pour demarrer."
+Write-Host "Double-cliquez sur le raccourci RYME AI (LITE) ou RYME Studio 2D (images et videos) sur votre bureau (ou LANCER_RYME_AI.bat) pour demarrer."
 $r = Read-Host "Lancer RYME AI maintenant ? (o/n)"
 if ($r -eq "o") { Start-Process (Join-Path $PSScriptRoot "LANCER_RYME_AI.bat") }

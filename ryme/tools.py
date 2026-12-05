@@ -9,7 +9,7 @@ import sys
 import tempfile
 from urllib.parse import urlparse
 import httpx
-from . import config, comfy, extract
+from . import config, comfy, extract, studio
 
 SKIP_DIRS = {".git", ".venv", "node_modules", "__pycache__", ".idea", ".vscode", "ComfyUI_windows_portable", "uploads_ryme"}
 
@@ -199,6 +199,16 @@ def _fn(name, desc, props, required):
             "parameters": {"type": "object", "properties": props, "required": required}}}
 
 
+def create_image(s, name, svg):
+    n = studio.save_image(svg, name)
+    return f"IMAGE_URL:/files/images/{n}\nImage 2D créée : {n}"
+
+
+def create_video(s, name, scene):
+    n = studio.save_video(scene, name)
+    return f"IMAGE_URL:/files/images/{n}\nVidéo 2D créée : {n}"
+
+
 S = {"type": "string"}
 I = {"type": "integer"}
 REGISTRY = {
@@ -213,7 +223,9 @@ REGISTRY = {
     "web_search": (web_search, "never", _fn("web_search", "Recherche sur le web.", {"query": S}, ["query"])),
     "web_fetch": (web_fetch, "never", _fn("web_fetch", "Lit le texte d'une page web (URL publique).", {"url": S}, ["url"])),
     "update_tasks": (update_tasks, "never", _fn("update_tasks", "Note la liste des tâches (une par ligne, [ ] à faire, [x] fait).", {"tasks": S}, ["tasks"])),
-    "generate_image": (generate_image, "never", _fn("generate_image", "Génère une image (description détaillée en anglais).", {"prompt": S}, ["prompt"])),
+    "create_image": (create_image, "never", _fn("create_image", "Crée une image 2D (dessin, logo, illustration, affiche) au format SVG. 'svg' = code SVG complet commençant par <svg viewBox=\"0 0 800 600\">, sans script ni lien externe.", {"name": S, "svg": S}, ["name", "svg"])),
+    "create_video": (create_video, "never", _fn("create_video", "Crée une vidéo/animation 2D. 'scene' = JSON : {width,height,duration,background,objects:[{type:rect|circle|ellipse|triangle|line|text,x,y,w,h,r,fill,anim:[{prop,from,to,start,end,ease}]}]}. Exemple : " + studio.EXAMPLE, {"name": S, "scene": S}, ["name", "scene"])),
+    "generate_image": (generate_image, "never", _fn("generate_image", "Génère une image réaliste par IA (description détaillée en anglais). Pour un dessin 2D vectoriel, utiliser create_image.", {"prompt": S}, ["prompt"])),
 }
 
 

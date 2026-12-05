@@ -2,7 +2,7 @@
 import os
 import re
 from pathlib import Path
-from . import config, extract, plugins, tools
+from . import config, extract, plugins, tools, studio
 
 PREVIEW_CHARS = 20000
 IMG = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"}
@@ -69,6 +69,10 @@ def search_project(s, q: str) -> list:
         except OSError:
             continue
     return res
+
+
+def creations() -> list:
+    return studio.creations()
 
 
 def search_web(q: str) -> list:
